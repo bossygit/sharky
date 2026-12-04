@@ -91,6 +91,10 @@ jobs:
       - name: Installation des dépendances
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      # Un .env (sans secret) évite les avertissements « .env introuvable » de l'exécuteur de tests.
+      - name: Fichier d'environnement
+        run: cp .env.example .env
+
       - name: Base de données de test
         run: |
           case "${{ matrix.database }}" in
