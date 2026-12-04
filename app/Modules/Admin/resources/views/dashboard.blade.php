@@ -18,7 +18,9 @@
     <div class="card">
         <div class="actions" style="justify-content:space-between; margin-bottom:1rem;">
             <h2 style="margin:0;">Brouillons récents</h2>
-            <a class="btn btn-primary" href="{{ route('admin.products.create') }}">+ Nouveau produit</a>
+            @can('manage-catalog')
+                <a class="btn btn-primary" href="{{ route('admin.products.create') }}">+ Nouveau produit</a>
+            @endcan
         </div>
         @if ($recentDrafts->isEmpty())
             <p class="muted">Aucun brouillon backoffice.</p>
@@ -30,7 +32,7 @@
                     <tr>
                         <td>{{ $p->title }}</td>
                         <td>{{ $p->created_at?->diffForHumans() }}</td>
-                        <td><a href="{{ route('admin.products.edit', $p) }}">Éditer</a></td>
+                        <td>@can('manage-catalog')<a href="{{ route('admin.products.edit', $p) }}">Éditer</a>@endcan</td>
                     </tr>
                 @endforeach
                 </tbody>

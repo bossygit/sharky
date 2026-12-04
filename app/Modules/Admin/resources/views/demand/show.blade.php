@@ -10,6 +10,7 @@
             <h1 style="margin:0;">{{ $cluster->label }}</h1>
             <p class="muted">{{ $cluster->member_count }} requête(s) · {{ $cluster->frequency7d() }} recherche(s) sur 7 jours</p>
         </div>
+        @can('manage-demand')
         <div class="actions">
             <form method="POST" action="{{ route('admin.demand.clusters.source', $cluster) }}">
                 @csrf
@@ -20,6 +21,7 @@
                 <button class="btn btn-danger" type="submit">Rejeter</button>
             </form>
         </div>
+        @endcan
     </div>
 
     <div class="card">

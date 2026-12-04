@@ -76,6 +76,27 @@ class Order extends Model
         return number_format($this->total_minor, 0, ',', ' ').' '.$this->currency_code;
     }
 
+    /** Nom masqué pour les rôles sans accès aux données personnelles (ex. « J. T. »). */
+    public function maskedCustomerName(): string
+    {
+        $parts = preg_split('/\s+/u', trim((string) $this->customer_name)) ?: [];
+        $initials = array_map(fn (string $p) => mb_strtoupper(mb_substr($p, 0, 1)).'.', array_filter($parts));
+
+        return $initials === [] ? '—' : implode(' ', $initials);
+    }
+
+    /** Email masqué (ex. « j***@test.cg »). */
+    public function maskedCustomerEmail(): string
+    {
+        $email = (string) $this->customer_email;
+        if (! str_contains($email, '@')) {
+            return '—';
+        }
+        [$local, $domain] = explode('@', $email, 2);
+
+        return mb_substr($local, 0, 1).'***@'.$domain;
+    }
+
     public function isPaid(): bool
     {
         return $this->payment_status === 'paid';
