@@ -1,0 +1,23 @@
+{
+    "description": "Jeu de requêtes de référence (catalogue Nasande Vins de démonstration). Chaque cas liste au moins un titre attendu dans les résultats. Utilisé par `php artisan search:evaluate` pour mesurer l'effet d'un changement de l'algorithme de recherche AVANT de le livrer.",
+    "cases": [
+        {"query": "champagne", "expect": ["Ruinart Blanc de Blancs", "Bollinger Special Cuvée"], "kind": "catégorie"},
+        {"query": "Moët", "expect": ["Moët & Chandon Impérial Brut"], "kind": "marque accentuée"},
+        {"query": "moet", "expect": ["Moët & Chandon Impérial Brut"], "kind": "marque sans accent"},
+        {"query": "moet chandon", "expect": ["Moët & Chandon Impérial Brut"], "kind": "multi-mots"},
+        {"query": "chateau margaux", "expect": ["Château Margaux Grand Vin"], "kind": "sans accent"},
+        {"query": "cotes du rhone", "expect": ["E. Guigal Côtes du Rhône Rouge"], "kind": "sans accent + mot vide"},
+        {"query": "rose", "expect": ["Miraval Rosé", "Château d'Esclans Whispering Angel"], "kind": "accent + catégorie"},
+        {"query": "vin rouge", "expect": ["Fleur du Cap Merlot", "Château Margaux Grand Vin"], "kind": "singulier vs catégorie au pluriel"},
+        {"query": "vins blancs", "expect": ["Cloudy Bay Sauvignon Blanc"], "kind": "catégorie"},
+        {"query": "merlot", "expect": ["Fleur du Cap Merlot"], "kind": "cépage"},
+        {"query": "bordeaux", "expect": ["Château Margaux Grand Vin"], "kind": "région (fiche produit)"},
+        {"query": "sauternes", "expect": ["Château Suduiraut Sauternes"], "kind": "appellation"},
+        {"query": "NV-BOLLINGER-SPECIAL-CUVEE", "expect": ["Bollinger Special Cuvée"], "kind": "référence (SKU)"},
+        {"query": "bollinger-special", "expect": ["Bollinger Special Cuvée"], "kind": "référence partielle"},
+        {"query": "veuve clicquot", "expect": ["Veuve Clicquot Yellow Label"], "kind": "marque"},
+        {"query": "veuve cliquot", "expect": ["Veuve Clicquot Yellow Label"], "kind": "faute de frappe (nécessite Meilisearch ou un synonyme)"},
+        {"query": "porto", "expect": ["Graham's 10 Year Old Tawny Port"], "kind": "terme local (nécessite le synonyme porto → port)"},
+        {"query": "%", "expect": [], "kind": "joker SQL : ne doit rien renvoyer"}
+    ]
+}

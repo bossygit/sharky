@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Modules\Behavior\Application\BehaviorTracker;
+use App\Modules\Behavior\Application\VisitorSessionService;
 use App\Modules\Behavior\Domain\Services\TrackedUrl;
 use App\Modules\Catalog\Domain\Models\Product;
 use Closure;
@@ -13,29 +14,41 @@ use Symfony\Component\HttpFoundation\Response;
 
 class TrackingMiddleware
 {
-    public function __construct(private BehaviorTracker $tracker) {}
+    public function __construct(
+        private BehaviorTracker $tracker,
+        private VisitorSessionService $sessions,
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
-        if (! $this->shouldTrack($request)) {
+        if (! $this->shouldTrack($request) || $this->sessions->isBot()) {
             return $response;
         }
 
-        $productId = $this->resolveProductId($request);
-        $type = $productId ? 'product_viewed' : 'page_view';
+        // Identifiant (et cookie) fixés AVANT l'envoi de la réponse, sans accès base.
+        $this->sessions->identify();
 
-        $this->tracker->track(
-            type: $type,
-            productId: $productId,
-            payload: [
-                'route' => $request->route()?->getName(),
-                'method' => $request->method(),
-            ],
-            // ORD-02 / TRK-01 : pas de paramètres sensibles ni d'UUID de commande dans le tracking.
-            url: TrackedUrl::sanitize($request->fullUrl()),
-        );
+        $routeName = $request->route()?->getName();
+        $slug = $request->route('slug');
+        $drupalId = $request->route('drupalId');
+        $method = $request->method();
+        // ORD-02 / TRK-01 : pas de paramètres sensibles ni d'UUID de commande dans le tracking.
+        $url = TrackedUrl::sanitize($request->fullUrl());
+
+        // TRK-02 : les écritures (session, événement, journal de domaine) et la recherche du
+        // produit sont faites après l'envoi de la réponse, hors du temps de chargement de la page.
+        app()->terminating(function () use ($routeName, $slug, $drupalId, $method, $url) {
+            $productId = $this->resolveProductId($routeName, $slug, $drupalId);
+
+            $this->tracker->track(
+                type: $productId ? 'product_viewed' : 'page_view',
+                productId: $productId,
+                payload: ['route' => $routeName, 'method' => $method],
+                url: $url,
+            );
+        });
 
         return $response;
     }
@@ -58,21 +71,15 @@ class TrackingMiddleware
         return true;
     }
 
-    private function resolveProductId(Request $request): ?int
+    private function resolveProductId(?string $route, mixed $slug, mixed $drupalId): ?int
     {
-        $route = $request->route()?->getName();
-        if (! in_array($route, ['product.legacy.short', 'product.legacy.full', 'product.canonical'], true)) {
-            return null;
-        }
-
-        if ($route === 'product.canonical') {
-            $slug = $request->route('slug');
-
+        if ($route === 'product.canonical' && is_string($slug)) {
             return Product::query()->where('slug', $slug)->value('id');
         }
+        if (in_array($route, ['product.legacy.short', 'product.legacy.full'], true) && is_numeric($drupalId)) {
+            return Product::query()->where('legacy_drupal_id', (int) $drupalId)->value('id');
+        }
 
-        $drupalId = $request->route('drupalId');
-
-        return Product::query()->where('legacy_drupal_id', $drupalId)->value('id');
+        return null;
     }
 }

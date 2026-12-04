@@ -15,16 +15,24 @@ class CommerceSetting extends Model
         return ['value' => 'array'];
     }
 
+    /**
+     * Valeur d'un paramètre. Mémorisée pour la durée de la requête (PERF-01) : le contact et
+     * les frais de livraison étaient relus en base plusieurs fois par page.
+     */
     public static function getValue(string $key, mixed $default = null): mixed
     {
-        $row = self::query()->where('key', $key)->first();
+        $memo = app(CommerceSettingMemo::class);
+        if (! array_key_exists($key, $memo->values)) {
+            $memo->values[$key] = self::query()->where('key', $key)->first()?->value;
+        }
 
-        return $row?->value ?? $default;
+        return $memo->values[$key] ?? $default;
     }
 
     public static function setValue(string $key, mixed $value): void
     {
         self::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+        app(CommerceSettingMemo::class)->values[$key] = $value;
     }
 
     public static function shippingFeeMinor(): int

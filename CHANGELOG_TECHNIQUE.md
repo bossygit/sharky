@@ -227,3 +227,75 @@ Décisions métier appliquées :
 `SecurityHardeningTest::test_signed_airtel_webhook_marks_order_paid` a été mis à jour : un « SUCCESS » sans montant ni transaction ne suffit plus pour marquer une commande payée.
 
 Suite complète : **199 tests, 508 assertions, 0 échec**, sous SQLite **et** PostgreSQL 16.
+
+---
+
+## Lot 3 — Recherche et performances (2026-12-04)
+
+### SRCH-01 — Recherche mesurée, plus pertinente et observable
+
+- **Mesure avant/après** : jeu de requêtes de référence `database/data/search-reference.json` (18 cas) et commande en lecture seule `php artisan search:evaluate`. Les cas couvrent les accents omis, le singulier et le pluriel, les marques, catégories, SKU, régions, cépages, la faute de frappe, un terme local et le joker SQL.
+
+  | Moteur | Avant | Après |
+  |---|---|---|
+  | SQLite (local) | 7 / 18 | **17 / 18** |
+  | PostgreSQL 16 (base jetable, seeder vins) | 7 / 18 | **17 / 18** |
+
+  Le seul cas en échec est la faute de frappe (« veuve cliquot »). Elle demande Meilisearch, `pg_trgm` ou un synonyme : je ne l'ai pas simulée.
+- **Nouveau chemin SQL**, qui est le moteur réel de la prod (`SCOUT_DRIVER=database`) :
+  - chaque mot (mots vides français exclus) doit apparaître dans le titre, la marque, une catégorie, le **SKU**, la fiche produit ou la description ;
+  - recherche insensible aux **accents** et à la casse, selon le moteur : `TRANSLATE` en PostgreSQL, collation en MySQL, fonction enregistrée en SQLite ;
+  - **synonymes** de la table `search_synonyms` appliqués dans les deux sens (ils ne servaient qu'à Meilisearch) ;
+  - jokers `%` et `_` **échappés** : `%` renvoyait tout le catalogue ;
+  - tri par pertinence : requête dans le titre, puis premier mot dans le titre, puis mise en avant ;
+  - requête limitée à 100 caractères.
+- **Bascule Meilisearch → SQL visible** : `Log::warning` et compteur journalier. `php artisan search:health` affiche le moteur, la joignabilité et la synchronisation de l'index, ainsi que les bascules du jour. Son code de sortie n'est pas nul en cas de problème, ce qui permet de l'utiliser en supervision.
+
+### SRCH-02 — Robustesse de la recherche publique
+
+- `q` est tronqué à 100 caractères. Auparavant, une requête de plus de 255 caractères faisait échouer l'insertion dans `search_logs` (erreur 500 en MySQL strict et PostgreSQL).
+- Les robots ne sont plus journalisés et ne créent plus de signaux de demande.
+- `DemandCaptureService` utilise `createOrFirst` : deux recherches simultanées d'un même mot nouveau provoquaient une erreur 500 sur l'unicité.
+- `/recherche/suggest` est limité à 120 requêtes par minute et par IP (cette route est appelée à chaque frappe).
+
+### TRK-02 — Tracking différé, géographie honnête, conservation
+
+- **Tracking différé** :
+  - l'identifiant visiteur et le cookie sont fixés de façon synchrone, sans accès à la base ;
+  - la recherche du produit et les écritures (session, événement, journal de domaine) sont faites **après l'envoi de la réponse** (`terminating`) ;
+  - `last_seen_at` n'est mis à jour qu'une fois toutes les 5 minutes ;
+  - une session est créée par `createOrFirst`, donc une seule ligne même avec des requêtes simultanées.
+- **Pays et marché** : `visitor_sessions.market` contient le marché cible (configurable, `CG` par défaut) ; `country` n'est renseigné que s'il est **réellement détecté**, par l'en-tête d'un CDN de confiance configuré, sinon `NULL` (inconnu).
+  - Les lignes existantes ne sont pas modifiées. Leur `country = 'CG'`, autrefois codé en dur, n'est pas fiable dans les analyses.
+- **Conservation** : `php artisan behavior:prune` compte seulement ; `--force` supprime par lots au-delà des durées de `config/behavior.php`. Seuls les événements de domaine issus du tracking sont concernés : l'historique métier est conservé. **La commande n'est pas planifiée** : les durées sont à valider (métier et juridique).
+- **ORD-02 (suite)** : Google Analytics n'est plus chargé sur le checkout ni sur la page de commande.
+- Migration `2026_12_04_000200_add_market_and_retention_indexes` (additive, réversible, testée sur SQLite et PostgreSQL) : colonne `market`, index de date et `behavior_events.product_id`.
+
+### PERF-01 — N+1 et requêtes répétées
+
+- **Tableau de demande** : `DemandCluster::frequency7d()` et `urgencyScore()` lançaient une requête **par cluster**, pour tous les clusters. Désormais :
+  - les 200 clusters ayant les signaux ouverts les plus fréquents sont présélectionnés en SQL (`withSum`) ;
+  - les signaux préchargés sont réutilisés ;
+  - le nombre de requêtes ne dépend plus du nombre de clusters (test : 3 puis 33 clusters, même nombre de requêtes).
+- **Bug de scoring corrigé** : `max('urgency')` comparait des chaînes, si bien que « high » passait sous « low ». L'urgence utilise maintenant un rang (low < medium < high < viral).
+- **Paramètres commerce** (contact, frais de livraison) : mémorisés le temps d'une requête (liaison `scoped`), au lieu de plusieurs lectures en base par page.
+- **`Model::preventLazyLoading()`** est activé hors production : tout N+1 lève une exception en local et en test.
+  - Vérification sur une **copie** migrée de la base locale (24 vins), en `APP_ENV=local` : accueil, cave, catégories, fiche produit, recherche, suggestions, panier et sitemap répondent en 200, sans N+1.
+  - Votre `.env` local est en `APP_ENV=production`, ce qui désactive cette garde. Passer en `local` pour en profiter.
+
+### Tests (lot 3)
+
+| Fichier | Tests | Ce qui est vérifié |
+|---|---|---|
+| `SearchRelevanceTest` | 21 | 11 cas de pertinence, synonymes, jokers, classement, produits non publiés, requête longue, robots, panne Meilisearch, `search:health`, throttle des suggestions |
+| `TrackingAndPerformanceTest` | 9 | Marché et pays, un seul identifiant par requête, GA4, purge, scoring d'urgence, N+1 du tableau de demande, mémorisation des paramètres |
+
+Les tests du scoring et du N+1 ont été vérifiés **en échec sans le correctif**.
+
+Suite complète : **229 tests, 565 assertions, 0 échec**, sous SQLite **et** PostgreSQL 16.
+
+### Non traité (feuille de route)
+
+- **Tolérance aux fautes de frappe** : Meilisearch (si l'hébergement le permet) ou `pg_trgm` sur PostgreSQL.
+- **Volumétrie nationale** : la recherche `LIKE '%…%'` parcourt la table. Au-delà de quelques milliers de produits, il faudra une colonne `search_text` normalisée avec un index trigramme, ou Meilisearch.
+- **Synonymes locaux à saisir dans l'admin** (décision métier). Exemples pour la boutique vins : porto → port, champ → champagne, cliquot → clicquot.

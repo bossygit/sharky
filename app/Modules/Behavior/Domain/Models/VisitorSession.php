@@ -24,6 +24,7 @@ class VisitorSession extends Model
         'user_agent_hash',
         'locale',
         'country',
+        'market',
         'device',
         'flags',
         'intent_score',
