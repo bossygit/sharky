@@ -60,10 +60,11 @@ class BrandController extends Controller
 
     private function uniqueSlug(string $name): string
     {
-        $base = Str::slug($name);
+        $base = Str::slug($name) ?: 'brand';
         $slug = $base;
         $n = 2;
-        while (Brand::where('slug', $slug)->exists()) {
+        // DATA-01 : les éléments supprimés (soft delete) réservent toujours leur slug (unique en base).
+        while (Brand::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $base.'-'.$n++;
         }
 

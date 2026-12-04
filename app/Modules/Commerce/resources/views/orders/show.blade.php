@@ -12,8 +12,9 @@
     <div style="border:1px solid var(--c-border); border-radius:8px; padding:1.25rem; margin:1rem 0;">
         <p><strong>Numéro :</strong> {{ $order->order_number }}</p>
         <p><strong>Total :</strong> {{ $order->formattedTotal() }}</p>
-        <p><strong>Statut :</strong> {{ $order->status }}</p>
-        <p><strong>Paiement :</strong> {{ $order->payment_method }} ({{ $order->payment_status }})</p>
+        {{-- Libellés issus des enums du domaine (les codes bruts comme « awaiting_payment » étaient affichés au client). --}}
+        <p><strong>Statut :</strong> {{ $order->statusEnum()?->label() ?? $order->status }}</p>
+        <p><strong>Paiement :</strong> {{ $order->payment_method }} ({{ $order->paymentStatusEnum()?->label() ?? $order->payment_status }})</p>
         <p><strong>Livraison :</strong> {{ $order->delivery_city }}</p>
         <p><strong>Adresse :</strong> {{ $order->delivery_address_text }}</p>
     </div>
