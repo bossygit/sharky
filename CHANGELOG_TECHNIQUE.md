@@ -35,3 +35,18 @@ Branche de travail : `audit/sharky-hardening`, issue de `feat/nasande-vins`. Rie
 
 - Le client n'est plus « connecté » après sa commande. Aucune page ne dépendait de cette session : la page de commande s'ouvre par son UUID.
 - Les commandes passées avec l'email d'un compte admin ou éditeur ne sont plus rattachées à ce compte.
+
+---
+
+## Hotfix prod — branche `hotfix/prod-security` (issue de `origin/main`, 2026-12-04)
+
+Correctifs ciblés pour nasande.cg (commit `704b613`, local, non poussé). Aucune migration.
+
+- **SEC-05** :
+  - 5 codes OTP erronés par email invalident les codes en cours. Le compteur (cache, durée de vie de l'OTP) n'est pas remis à zéro par un renvoi de code.
+  - `POST /checkout` est limité à 10 requêtes par minute.
+  - Le checkout n'ouvre plus de session. Un OTP valide ne rattache jamais la commande à un compte admin ou éditeur et ne modifie aucun compte.
+- **ADM-01** : la recherche produits de l'admin utilisait `ILIKE`, qui n'existe qu'en PostgreSQL. L'opérateur est désormais choisi selon le moteur (MySQL en prod).
+- **QUAL-01** : mêmes mises à jour de dépendances que le lot 0 (0 avis composer, 0 vulnérabilité npm, build OK).
+- **Tests** : `ProdSecurityHotfixTest` (5 tests, tous en échec avant correctif). Suite complète : **34/34** sur `origin/main` + hotfix.
+- **SEC-02 et SEC-03** (rôles, XSS) seront rétroportés sur cette branche après le lot 1.
