@@ -113,7 +113,7 @@ class CheckoutService
                 'currency_code' => $order->currency_code,
                 'status' => $init['status'],
                 'idempotency_key' => (string) Str::uuid(),
-                'payload' => array_merge($init['payload'] ?? [], [
+                'payload' => array_merge($init['payload'], [
                     'instructions' => $init['instructions'] ?? null,
                     'manual_confirmation' => $provider->requiresManualConfirmation(),
                 ]),

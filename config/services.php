@@ -40,4 +40,9 @@ return [
         'ga4_id' => env('ANALYTICS_GA4_ID'),
     ],
 
+    // Export Drupal utilisé par `catalog:migrate-from-drupal` (dossier relatif à la racine).
+    'drupal' => [
+        'export_dir' => env('DRUPAL_EXPORT_DIR', './out'),
+    ],
+
 ];

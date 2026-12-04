@@ -8,8 +8,26 @@ use App\Modules\Catalog\Application\ImageVariantService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @property int $id
+ * @property int|null $legacy_drupal_fid
+ * @property string $disk
+ * @property string $path
+ * @property string|null $mime_type
+ * @property int|null $width
+ * @property int|null $height
+ * @property int|null $bytes
+ * @property string|null $alt_text
+ * @property string|null $title
+ * @property bool $is_available
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Pivot&object{position: int, role: string} $pivot
+ */
 class Media extends Model
 {
     use HasFactory;
@@ -39,6 +57,7 @@ class Media extends Model
         ];
     }
 
+    /** @return BelongsToMany<Product, $this> */
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'product_media')
@@ -46,6 +65,7 @@ class Media extends Model
             ->orderByPivot('position');
     }
 
+    /** @return BelongsToMany<Variant, $this> */
     public function variants(): BelongsToMany
     {
         return $this->belongsToMany(Variant::class, 'variant_media')

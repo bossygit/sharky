@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -67,7 +68,7 @@ class ModuleServiceProvider extends ServiceProvider
             }
             foreach (glob($cmdDir.'/*Command.php') ?: [] as $file) {
                 $class = "App\\Modules\\{$module}\\Application\\".basename($file, '.php');
-                if (class_exists($class) && is_subclass_of($class, \Illuminate\Console\Command::class)) {
+                if (class_exists($class) && is_subclass_of($class, Command::class)) {
                     $this->commands([$class]);
                 }
             }

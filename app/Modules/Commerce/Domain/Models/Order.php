@@ -12,8 +12,34 @@ use App\Modules\Commerce\Domain\PaymentStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
+/**
+ * @property int $id
+ * @property string $uuid
+ * @property string $order_number
+ * @property int|null $user_id
+ * @property string $customer_email
+ * @property string $customer_name
+ * @property string $customer_phone
+ * @property string $delivery_address_text
+ * @property string $delivery_city
+ * @property string $status
+ * @property string $payment_method
+ * @property string $payment_status
+ * @property int $subtotal_minor
+ * @property int $shipping_minor
+ * @property int $total_minor
+ * @property string $currency_code
+ * @property string|null $customer_notes
+ * @property Carbon|null $placed_at
+ * @property Carbon|null $paid_at
+ * @property Carbon|null $stock_reserved_at
+ * @property Carbon|null $stock_released_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class Order extends Model
 {
     protected $fillable = [
@@ -62,16 +88,19 @@ class Order extends Model
         });
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<OrderItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
     }
 
+    /** @return HasMany<OrderPayment, $this> */
     public function payments(): HasMany
     {
         return $this->hasMany(OrderPayment::class);
@@ -108,6 +137,7 @@ class Order extends Model
         return $this->payment_status === 'paid';
     }
 
+    /** @return HasMany<OrderStatusHistory, $this> */
     public function statusHistory(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class)->orderBy('id');

@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    paths:
+        - app/
+    # Niveau 5 : types des arguments et retours vérifiés. Les erreurs existantes avant
+    # l'audit sont gelées dans phpstan-baseline.neon ; tout NOUVEAU code doit être propre.
+    level: 5
+    tmpDir: storage/framework/cache/phpstan

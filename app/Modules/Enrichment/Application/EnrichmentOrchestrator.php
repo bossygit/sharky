@@ -7,6 +7,7 @@ namespace App\Modules\Enrichment\Application;
 use App\Modules\Catalog\Domain\Models\Product;
 use App\Modules\Enrichment\Domain\Contracts\LLMClient;
 use App\Modules\Enrichment\Domain\Contracts\LLMRequest;
+use App\Modules\Enrichment\Domain\Contracts\WebSearchResult;
 use App\Modules\Enrichment\Domain\Models\EnrichmentDraft;
 use App\Modules\Enrichment\Domain\Models\EnrichmentJob;
 use App\Modules\Enrichment\Domain\Services\AIContentValidator;
@@ -77,7 +78,7 @@ class EnrichmentOrchestrator
                 messages: [
                     ['role' => 'system', 'content' => $this->prompts->systemPrompt()],
                     ['role' => 'user', 'content' => $this->prompts->build($product, array_map(
-                        fn (array $s) => new \App\Modules\Enrichment\Domain\Contracts\WebSearchResult(
+                        fn (array $s) => new WebSearchResult(
                             $s['url'],
                             $s['title'],
                             $s['excerpt'],

@@ -12,7 +12,6 @@ use App\Modules\Catalog\Domain\Models\Variant;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -50,7 +49,8 @@ class MigrateFromDrupalCommand extends Command
 
     public function handle(): int
     {
-        $this->exportDir = rtrim(base_path(env('DRUPAL_EXPORT_DIR', './out')), '/');
+        // env() renvoie null quand la configuration est en cache (config:cache en prod) : lire la config.
+        $this->exportDir = rtrim(base_path((string) config('services.drupal.export_dir', './out')), '/');
 
         if (! is_dir($this->exportDir)) {
             $this->error("Dossier d'export introuvable : {$this->exportDir}");

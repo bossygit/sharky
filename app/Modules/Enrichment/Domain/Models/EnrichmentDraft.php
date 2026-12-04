@@ -8,7 +8,21 @@ use App\Models\User;
 use App\Modules\Catalog\Domain\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int|null $job_id
+ * @property int $product_id
+ * @property string $field
+ * @property array<string, mixed>|null $value_proposed
+ * @property array<string, mixed>|null $value_current
+ * @property string|null $confidence
+ * @property array<int, mixed>|null $sources
+ * @property int|null $reviewer_id
+ * @property Carbon|null $reviewed_at
+ * @property string $decision
+ */
 class EnrichmentDraft extends Model
 {
     protected $fillable = [
