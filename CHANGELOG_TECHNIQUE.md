@@ -49,7 +49,10 @@ Correctifs ciblés pour nasande.cg (commit `704b613`, local, non poussé). Aucun
 - **ADM-01** : la recherche produits de l'admin utilisait `ILIKE`, qui n'existe qu'en PostgreSQL. L'opérateur est désormais choisi selon le moteur (MySQL en prod).
 - **QUAL-01** : mêmes mises à jour de dépendances que le lot 0 (0 avis composer, 0 vulnérabilité npm, build OK).
 - **Tests** : `ProdSecurityHotfixTest` (5 tests, tous en échec avant correctif). Suite complète : **34/34** sur `origin/main` + hotfix.
-- **SEC-02 et SEC-03** (rôles, XSS) seront rétroportés sur cette branche après le lot 1.
+- **SEC-02 et SEC-03** sont reportés sur une branche empilée, `hotfix/prod-roles-xss` (commit `681a124`, issu de `hotfix/prod-security`, local, non poussé).
+  - Report adapté à la boutique généraliste : en plus des descriptions produit, les **descriptions de marques et de catégories**, affichées sans échappement sur `main`, sont assainies.
+  - Le report reprend aussi le login limité par email+IP, IP et email.
+  - Suite complète : **133/133**.
 
 ---
 
