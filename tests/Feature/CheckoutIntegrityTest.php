@@ -155,6 +155,18 @@ class CheckoutIntegrityTest extends TestCase
         $this->assertNull($variant->fresh()->stock, 'un champ vide ne doit pas mettre le produit en rupture (0)');
     }
 
+    public function test_admin_product_search_works_on_every_database_engine(): void
+    {
+        $variant = $this->variant(stock: 1, price: 1000);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        // ADM-01 : la requête utilisait ILIKE, inconnu de SQLite et de MySQL.
+        $this->actingAs($admin)
+            ->get(route('admin.products.index', ['q' => 'vin']))
+            ->assertOk()
+            ->assertSee($variant->product->title);
+    }
+
     private function variant(?int $stock, int $price, ?string $sku = null): Variant
     {
         $slug = 'vin-'.uniqid();
