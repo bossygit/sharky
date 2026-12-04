@@ -1,5 +1,18 @@
 # Architecture — Plateforme e-commerce intelligente nasande.cg
 
+> **Note de décembre 2026 (audit technique).** Ce document décrit la vision et les décisions d'origine. Plusieurs ne sont pas (encore) appliquées dans le code :
+>
+> - pas d'Alpine.js ni de HTMX sur la vitrine vins ;
+> - MySQL (et non PostgreSQL) sur nasande.cg ;
+> - pas de Meilisearch en production ;
+> - pas de spatie/permission ni de 2FA : les rôles reposent sur des Gates natives (`app/Modules/Admin/Domain/Authorization`) ;
+> - pas de pipeline d'images asynchrone ;
+> - pas de table de redirections active ;
+> - pas d'Horizon.
+>
+> L'état réel est décrit dans `README.md` ; les écarts et leur suivi dans `AUDIT_TECHNIQUE.md` (§8 et §11) et `ROADMAP_TECHNIQUE.md`.
+
+
 > Document de référence (decision log + plan de construction).  
 > Lecture obligatoire avant tout commit dans la nouvelle plateforme Laravel.  
 > Tout choix marqué **[Décision]** doit être contesté explicitement avant d'être changé.

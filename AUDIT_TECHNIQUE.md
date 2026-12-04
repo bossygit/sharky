@@ -573,3 +573,51 @@ Chaque lot suivra la même procédure : constat, correction, tests, exécution d
 5. **Accès externes** : documentation et identifiants sandbox MTN MoMo et Airtel Money Congo ; confirmation des codes USSD affichés.
 6. **Requête de contrôle en prod** (lecture seule, par vous) avant d'ajouter des contraintes d'unicité.
 7. **Hébergement de la recherche** : Meilisearch est-il envisageable (VPS, Meilisearch Cloud), ou reste-t-on sur SQL ?
+
+---
+
+## 11. Suivi des corrections (au 2026-12-04)
+
+Légende :
+- **vins** : branche de travail `audit/sharky-hardening`, issue de `feat/nasande-vins` ;
+- **PR #2 / PR #3** : correctifs pour `main` (nasande.cg), à fusionner dans cet ordre ;
+- **P1-x** : élément de `ROADMAP_TECHNIQUE.md`.
+
+| ID | Criticité | Branche vins | Branche `main` (prod) | Reste à faire |
+|---|---|---|---|---|
+| SEC-01 | Critique | ✅ Corrigé (lot 0) | Absent d'`origin/main` ; présent dans le **`main` local non poussé** | Ne pas pousser `22093d7` (P0-2) |
+| SEC-02 | Élevé | ✅ Corrigé (lot 1) | ✅ PR #3 | Écran de gestion des rôles (P1-6) |
+| SEC-03 | Élevé | ✅ Corrigé (lot 1) | ✅ PR #3 (descriptions de marques et catégories en plus) | CSP sans `unsafe-inline` (P1-4) |
+| SEC-04 | Élevé | ✅ Corrigé (lot 1) | Non concerné (pas de `trustProxies('*')`) ; limite du login par email : PR #3 | — |
+| SEC-05 | Élevé | Non concerné (pas d'OTP) | ✅ PR #2 | — |
+| SEC-06 | Moyen | ✅ Corrigé (lot 1) | ⏳ Ouvert | Report (P1-1) |
+| SEC-07 | Moyen | ✅ Corrigé (lot 1) | ⏳ Ouvert | Report (P1-1) |
+| SEC-08 | Moyen | ✅ Ligne `.htaccess` réparée | ⏳ Ouvert | Unifier les `.htaccess` |
+| SEC-09 | Faible | ✅ `role` non assignable, throttle des webhooks | ✅ `role` (PR #3) | 2FA (P1-5) |
+| PAY-01 | Élevé | ✅ Corrigé (lot 2) | ⏳ Ouvert (code identique) | Report (P1-1) |
+| PAY-02 | Élevé | ✅ Corrigé (lot 2) | ⏳ Ouvert | Report (P1-1) |
+| PAY-03 | Élevé | ✅ Corrigé (lot 2) | ⏳ Ouvert | Report (P1-1), remboursements (P1-7) |
+| PAY-04 | Moyen | 🟡 Architecture et confirmation manuelle faites ; API opérateurs **bloquées** (contrats) | ⏳ Ouvert | P0-5, P1-3 |
+| ORD-01 | Élevé | ✅ Corrigé (lot 2) | ⏳ Ouvert | Report (P1-1) |
+| ORD-02 | Moyen | ✅ URL masquée dans le tracking, GA4 coupé sur le tunnel | ⏳ Ouvert | Expiration de l'accès public à la commande (à décider) |
+| DATA-01 | Moyen | ✅ Corrigé (lot 2) | ⏳ Ouvert | Report (P1-1) |
+| DATA-02 | Moyen | ✅ Corrigé (lot 2) | ⏳ Ouvert (même bug) | Report (P1-1) |
+| DATA-03 | Moyen | ✅ Index ajoutés (lots 2 et 3) | ⏳ Ouvert | Variante par défaut unique, `CHECK` (P1-11) |
+| DATA-04 | Faible | ⏳ Ouvert | ⏳ Ouvert | P1-10 |
+| SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` | ⏳ Ouvert | Tolérance aux fautes (P2-1), synonymes (P0-7) |
+| SRCH-02 | Moyen | ✅ Corrigé (lot 3) | ⏳ Ouvert | Report (P1-1) |
+| TRK-01 | Élevé | ✅ Corrigé (lot 1) | ⏳ Ouvert | Report (P1-1) |
+| TRK-02 | Moyen | ✅ Différé, marché et pays séparés, commande de purge | ⏳ Ouvert | Planifier la purge après P0-6 |
+| PERF-01 | Faible/Moyen | ✅ N+1 de la demande, bug d'urgence, paramètres mémorisés | ⏳ Ouvert | Report (P1-1) |
+| QUAL-01 | Élevé | ✅ 0 avis composer et npm | ✅ PR #2 | — |
+| QUAL-02 | Moyen | ✅ `ci.yml` (Pint, Larastan, 3 bases, build, audit) | ⏳ `deploy.yml` inchangé | P1-2 |
+| QUAL-03 | Moyen | 🟡 `.phpunit.result.cache` dé-versionné, README réécrit | ⏳ | Scripts de debug et `out/` : P0-9 |
+| QUAL-04 | Moyen | 🟡 Tracking, recherche et webhooks journalisés | ⏳ | `\|\| true` de `deploy.yml` (P1-2) |
+| ADM-01 | Moyen | ✅ Corrigé | ✅ PR #2 | — |
+| ARCH-01 | Moyen | 🟡 Search → Demand par événement | ⏳ | P1-12 |
+| ARCH-02 | Info | Décision d'organisation | | P2-7 |
+
+**Constat ajouté pendant les corrections** :
+- Le tableau de demande comparait l'urgence **par ordre alphabétique** (`max('urgency')` : « high » < « low »). Corrigé au lot 3.
+- `migrate:from-drupal` lisait `env()`, qui renvoie `null` en production (configuration en cache). Corrigé au lot 4.
+- `deploy/README.md` citait une commande inexistante (`catalog:migrate-from-drupal`). Corrigé.

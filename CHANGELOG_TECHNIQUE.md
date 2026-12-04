@@ -299,3 +299,87 @@ Suite complète : **229 tests, 565 assertions, 0 échec**, sous SQLite **et** Po
 - **Tolérance aux fautes de frappe** : Meilisearch (si l'hébergement le permet) ou `pg_trgm` sur PostgreSQL.
 - **Volumétrie nationale** : la recherche `LIKE '%…%'` parcourt la table. Au-delà de quelques milliers de produits, il faudra une colonne `search_text` normalisée avec un index trigramme, ou Meilisearch.
 - **Synonymes locaux à saisir dans l'admin** (décision métier). Exemples pour la boutique vins : porto → port, champ → champagne, cliquot → clicquot.
+
+---
+
+## Lot 4 — Qualité et industrialisation (2026-12-04)
+
+- **Analyse statique** : Larastan 3 (PHPStan 2), niveau 5, configuré dans `phpstan.neon`.
+  - L'analyse a d'abord relevé 55 erreurs. **44 ont été corrigées en typant réellement le code** : annotations `@property` et génériques des relations sur 12 modèles. Les 11 restantes sont des remarques cosmétiques dans du code Enrichment et Demand antérieur à l'audit, sans bug identifié ; elles sont gelées dans `phpstan-baseline.neon`. Tout nouveau code doit passer sans erreur.
+  - Bugs réels révélés :
+    - `migrate:from-drupal` appelait `env()`, qui renvoie `null` une fois la configuration en cache. Il lit désormais `config('services.drupal.export_dir')`.
+    - Le correctif ADM-01 utilisait une méthode absente de l'interface de connexion. Le typage est corrigé.
+- **Formatage** : Pint appliqué à tout le dépôt (formatage uniquement), et vérification **bloquante** en CI.
+- **CI** (`.github/workflows/ci.yml`, toutes branches et PR) :
+  1. installation des dépendances ;
+  2. Pint ;
+  3. Larastan ;
+  4. tests en matrice **SQLite, MySQL 8.4 et PostgreSQL 16** ;
+  5. réversibilité complète des migrations (`migrate:refresh`) ;
+  6. build Vite ;
+  7. `composer audit` et `npm audit`.
+
+  `deploy.yml` n'a pas été modifié : il pilote la prod, et ses améliorations sont proposées en P1-2 de la feuille de route.
+- **ARCH-01** : Search publie l'événement de domaine `SearchReturnedNoResults`, auquel Demand s'abonne (`CaptureDemandFromSearch`). L'appel direct d'un module à l'autre est supprimé, sans changement de comportement.
+- **ADM-01 sur cette branche** : le correctif n'existait que dans le hotfix de `main`. Il est désormais appliqué et testé ici aussi.
+- **Documentation** :
+  - `README.md` réécrit pour Sharky ;
+  - `ROADMAP_TECHNIQUE.md` créé ;
+  - suivi des corrections ajouté dans `AUDIT_TECHNIQUE.md` (§11) ;
+  - note d'écarts en tête d'`ARCHITECTURE.md` ;
+  - nom de commande corrigé dans `deploy/README.md`.
+- **Hygiène** : `.phpunit.result.cache` n'est plus versionné. Les scripts de debug à la racine et `out/` attendent votre validation avant suppression (ROADMAP P0-9).
+
+---
+
+## Bilan des tests
+
+### Vérification finale (2026-12-04, branche `audit/sharky-hardening`, PHP 8.4.16)
+
+| Contrôle | Résultat |
+|---|---|
+| Pint (`--test`, tout le dépôt) | ✅ conforme |
+| Larastan niveau 5 | ✅ 0 erreur (baseline : 11 remarques antérieures) |
+| PHPUnit sous SQLite (`:memory:`) | ✅ **230 tests, 567 assertions, 0 échec** |
+| PHPUnit sous **MySQL 9.6** (base locale jetable, supprimée) | ✅ 230 / 230 |
+| PHPUnit sous **PostgreSQL 16** (base locale jetable, supprimée) | ✅ 230 / 230 |
+| Migrations : `migrate`, `rollback` et `migrate:refresh` | ✅ SQLite, MySQL, PostgreSQL |
+| Build Vite | ✅ |
+| `composer audit` / `npm audit` | ✅ 0 avis / 0 vulnérabilité |
+| Pertinence de la recherche (`search:evaluate`, 18 cas) | 7/18 avant → **17/18** après, sur SQLite, MySQL et PostgreSQL |
+| Contrôle des pages réelles (24 vins, copie migrée de la base locale, `APP_ENV=local`, garde anti-N+1 active) | ✅ 11 pages en 200, aucun N+1 |
+
+### Évolution du nombre de tests
+
+| Étape | Tests | Assertions |
+|---|---|---|
+| Avant l'audit | 35 | 128 |
+| Lot 0 | 40 | 160 |
+| Lot 1 | 161 | 386 |
+| Lot 2 | 199 | 508 |
+| Lot 3 | 229 | 565 |
+| Lot 4 | **230** | **567** |
+
+### Hotfixes pour `main`
+
+| Branche | Résultat |
+|---|---|
+| `hotfix/prod-security` (PR #2) | 34 tests en local ; CI GitHub « Lint + Tests » ✅ |
+| `hotfix/prod-roles-xss` (PR #3) | 133 tests en local ; CI GitHub « Lint + Tests » ✅ |
+
+### Preuves d'efficacité
+
+Pour s'assurer que les tests protègent réellement, ceux-ci ont été vérifiés **en échec sans le correctif**, puis en succès avec :
+
+- prise de contrôle de compte au checkout ;
+- XSS rendue et sortie du bloc JSON-LD ;
+- réutilisation de la session par le beacon ;
+- checkout et OTP du hotfix ;
+- N+1 et scoring du tableau de demande ;
+- recherche admin hors PostgreSQL.
+
+### Limites connues
+
+- Les adaptateurs d'API MTN MoMo et Airtel Money ne sont pas testables : il n'existe aucun contrat officiel dans le dépôt.
+- MySQL n'a été testé qu'en version 9.6 en local ; la CI couvrira la 8.4. La version exacte de MySQL ou MariaDB de Planethoster n'a pas été vérifiée.
+- La concurrence réelle (deux commandes simultanées sur le dernier article) est garantie par verrous et mises à jour conditionnelles, mais testée de façon séquentielle : PHPUnit ne simule pas deux transactions parallèles.
