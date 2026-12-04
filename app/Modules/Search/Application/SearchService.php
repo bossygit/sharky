@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Search\Application;
 
 use App\Modules\Catalog\Domain\Models\Product;
-use App\Modules\Demand\Application\DemandCaptureService;
 use App\Modules\Observability\Application\DomainEventRecorder;
+use App\Modules\Search\Domain\Events\SearchReturnedNoResults;
 use App\Modules\Search\Domain\Models\SearchLog;
 use App\Modules\Search\Domain\Models\SearchSynonym;
 use Illuminate\Database\Eloquent\Builder;
@@ -249,7 +249,8 @@ class SearchService
         );
 
         if ($hitsCount === 0) {
-            app(DemandCaptureService::class)->captureFromSearchLog($log);
+            // ARCH-01 : Search publie un événement ; Demand s'y abonne (pas d'appel direct).
+            event(new SearchReturnedNoResults($log));
         }
 
         return $log;

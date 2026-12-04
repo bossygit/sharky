@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Modules\Demand\Application\CaptureDemandFromSearch;
+use App\Modules\Search\Domain\Events\SearchReturnedNoResults;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -54,6 +57,19 @@ class ModuleServiceProvider extends ServiceProvider
         $this->loadModuleRoutes();
         $this->loadModuleViews();
         $this->loadModuleCommands();
+        $this->registerModuleListeners();
+    }
+
+    /**
+     * Abonnements entre modules via événements de domaine (ARCH-01) : un module publie,
+     * les autres écoutent, sans dépendance directe de l'émetteur vers les abonnés.
+     */
+    private function registerModuleListeners(): void
+    {
+        Event::listen(
+            SearchReturnedNoResults::class,
+            CaptureDemandFromSearch::class,
+        );
     }
 
     private function loadModuleCommands(): void
