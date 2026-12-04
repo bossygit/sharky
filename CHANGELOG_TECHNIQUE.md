@@ -383,3 +383,37 @@ Pour s'assurer que les tests protègent réellement, ceux-ci ont été vérifié
 - Les adaptateurs d'API MTN MoMo et Airtel Money ne sont pas testables : il n'existe aucun contrat officiel dans le dépôt.
 - MySQL n'a été testé qu'en version 9.6 en local ; la CI couvrira la 8.4. La version exacte de MySQL ou MariaDB de Planethoster n'a pas été vérifiée.
 - La concurrence réelle (deux commandes simultanées sur le dernier article) est garantie par verrous et mises à jour conditionnelles, mais testée de façon séquentielle : PHPUnit ne simule pas deux transactions parallèles.
+
+---
+
+## Mise en production et report sur `main` (2026-12-04)
+
+### PR #2 et PR #3 fusionnées et déployées sur nasande.cg
+
+- PR #2 (OTP, session du checkout, recherche admin, dépendances), puis PR #3 (rôles, sanitisation HTML).
+  - Fusion par commit de fusion, la PR #3 étant empilée sur la #2.
+  - La PR #3 n'a été fusionnée qu'**après la fin du déploiement de la #2**, car `deploy.yml` n'a pas de verrou de concurrence.
+- **Déploiements réussis** : « Deploy OK », `symfony/html-sanitizer` installé sur le serveur, `Nothing to migrate`.
+- **Contrôle du site après déploiement** : accueil, recherche, connexion admin, sitemap, 8 fiches produit Drupal (JSON-LD présent), marques et catégories répondent en **200**.
+- Anomalies **antérieures** relevées dans le journal de déploiement (ROADMAP P1-2) :
+  - `scout:import --force` échoue (l'option n'existe pas) et `|| true` masque l'échec ;
+  - `storage:link` signale un lien déjà présent ;
+  - le job de tests de `deploy.yml` affiche des avertissements dus à l'absence de `.env` (déjà présents en septembre).
+
+### Branche vins publiée
+
+- `audit/sharky-hardening` poussée, **PR #4** vers `feat/nasande-vins`.
+- Scripts de debug supprimés : `count_products.php`, `debug_behavior.php`, `debug_search.php`, `fix_status.php`, `get_variant.php`, `process_enrichment.php`, `test_demand.php`, `test_nvidia.php`.
+- CI : un `.env` sans secret est créé avant les tests.
+
+### Lot 2 reporté sur `main` — PR #5 (`feat/main-lot2-commerce`)
+
+- **Fichiers reportés tels quels** : 14, identiques sur `main` à l'état de la vitrine vins avant le lot 2.
+- **Fichiers adaptés** : `CheckoutService` (OTP), `CheckoutController`, `ProductController` et `ProductAdminService` (fiche produit généraliste), page commande client, `SecurityHardeningTest`.
+- **Propre à `main`** :
+  - **pré-vérification du panier avant la consommation du code OTP** : un client dont le prix a changé garde son code. Test vérifié en échec sans la correction ;
+  - email de confirmation **sorti de la transaction** : une panne SMTP annulait la commande ;
+  - libellés de statut sur la page commande client, qui affichait des codes bruts.
+- Scripts de debug supprimés. ⚠️ Leurs copies sur le serveur restent à supprimer (`rsync` sans `--delete`).
+- **172 tests, 0 échec** sous SQLite, **MySQL 9.6** et PostgreSQL 16 ; migration réversible vérifiée sur MySQL.
+- **Non fusionnée** : la PR contient une migration exécutée en production à la fusion.

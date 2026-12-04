@@ -579,41 +579,42 @@ Chaque lot suivra la même procédure : constat, correction, tests, exécution d
 ## 11. Suivi des corrections (au 2026-12-04)
 
 Légende :
-- **vins** : branche de travail `audit/sharky-hardening`, issue de `feat/nasande-vins` ;
-- **PR #2 / PR #3** : correctifs pour `main` (nasande.cg), à fusionner dans cet ordre ;
+- **vins** : branche de travail `audit/sharky-hardening` (PR #4 vers `feat/nasande-vins`) ;
+- **PR #2 / PR #3** : correctifs pour `main`, **fusionnés et déployés sur nasande.cg le 04/12** ;
+- **PR #5** : lot 2 pour `main`, à fusionner (contient une migration) ;
 - **P1-x** : élément de `ROADMAP_TECHNIQUE.md`.
 
 | ID | Criticité | Branche vins | Branche `main` (prod) | Reste à faire |
 |---|---|---|---|---|
 | SEC-01 | Critique | ✅ Corrigé (lot 0) | Absent d'`origin/main` ; présent dans le **`main` local non poussé** | Ne pas pousser `22093d7` (P0-2) |
-| SEC-02 | Élevé | ✅ Corrigé (lot 1) | ✅ PR #3 | Écran de gestion des rôles (P1-6) |
-| SEC-03 | Élevé | ✅ Corrigé (lot 1) | ✅ PR #3 (descriptions de marques et catégories en plus) | CSP sans `unsafe-inline` (P1-4) |
+| SEC-02 | Élevé | ✅ Corrigé (lot 1) | ✅ En production (PR #3, fusionnée le 04/12) | Écran de gestion des rôles (P1-6) |
+| SEC-03 | Élevé | ✅ Corrigé (lot 1) | ✅ En production (PR #3 ; descriptions de marques et catégories en plus) | CSP sans `unsafe-inline` (P1-4) |
 | SEC-04 | Élevé | ✅ Corrigé (lot 1) | Non concerné (pas de `trustProxies('*')`) ; limite du login par email : PR #3 | — |
-| SEC-05 | Élevé | Non concerné (pas d'OTP) | ✅ PR #2 | — |
+| SEC-05 | Élevé | Non concerné (pas d'OTP) | ✅ En production (PR #2, fusionnée le 04/12) | — |
 | SEC-06 | Moyen | ✅ Corrigé (lot 1) | ⏳ Ouvert | Report (P1-1) |
 | SEC-07 | Moyen | ✅ Corrigé (lot 1) | ⏳ Ouvert | Report (P1-1) |
 | SEC-08 | Moyen | ✅ Ligne `.htaccess` réparée | ⏳ Ouvert | Unifier les `.htaccess` |
 | SEC-09 | Faible | ✅ `role` non assignable, throttle des webhooks | ✅ `role` (PR #3) | 2FA (P1-5) |
-| PAY-01 | Élevé | ✅ Corrigé (lot 2) | ⏳ Ouvert (code identique) | Report (P1-1) |
-| PAY-02 | Élevé | ✅ Corrigé (lot 2) | ⏳ Ouvert | Report (P1-1) |
-| PAY-03 | Élevé | ✅ Corrigé (lot 2) | ⏳ Ouvert | Report (P1-1), remboursements (P1-7) |
-| PAY-04 | Moyen | 🟡 Architecture et confirmation manuelle faites ; API opérateurs **bloquées** (contrats) | ⏳ Ouvert | P0-5, P1-3 |
-| ORD-01 | Élevé | ✅ Corrigé (lot 2) | ⏳ Ouvert | Report (P1-1) |
+| PAY-01 | Élevé | ✅ Corrigé (lot 2) | 🔄 PR #5 (à fusionner) | — |
+| PAY-02 | Élevé | ✅ Corrigé (lot 2) | 🔄 PR #5 | — |
+| PAY-03 | Élevé | ✅ Corrigé (lot 2) | 🔄 PR #5 | Remboursements (P1-7) |
+| PAY-04 | Moyen | 🟡 Architecture et confirmation manuelle faites ; API opérateurs **bloquées** (contrats) | 🔄 PR #5 (même état) | P0-5, P1-3 |
+| ORD-01 | Élevé | ✅ Corrigé (lot 2) | 🔄 PR #5 (avec pré-vérification avant OTP) | — |
 | ORD-02 | Moyen | ✅ URL masquée dans le tracking, GA4 coupé sur le tunnel | ⏳ Ouvert | Expiration de l'accès public à la commande (à décider) |
-| DATA-01 | Moyen | ✅ Corrigé (lot 2) | ⏳ Ouvert | Report (P1-1) |
-| DATA-02 | Moyen | ✅ Corrigé (lot 2) | ⏳ Ouvert (même bug) | Report (P1-1) |
-| DATA-03 | Moyen | ✅ Index ajoutés (lots 2 et 3) | ⏳ Ouvert | Variante par défaut unique, `CHECK` (P1-11) |
+| DATA-01 | Moyen | ✅ Corrigé (lot 2) | 🔄 PR #5 | — |
+| DATA-02 | Moyen | ✅ Corrigé (lot 2) | 🔄 PR #5 | — |
+| DATA-03 | Moyen | ✅ Index ajoutés (lots 2 et 3) | 🔄 PR #5 (index du commerce) | Variante par défaut unique, `CHECK` (P1-11) |
 | DATA-04 | Faible | ⏳ Ouvert | ⏳ Ouvert | P1-10 |
 | SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` | ⏳ Ouvert | Tolérance aux fautes (P2-1), synonymes (P0-7) |
 | SRCH-02 | Moyen | ✅ Corrigé (lot 3) | ⏳ Ouvert | Report (P1-1) |
 | TRK-01 | Élevé | ✅ Corrigé (lot 1) | ⏳ Ouvert | Report (P1-1) |
 | TRK-02 | Moyen | ✅ Différé, marché et pays séparés, commande de purge | ⏳ Ouvert | Planifier la purge après P0-6 |
 | PERF-01 | Faible/Moyen | ✅ N+1 de la demande, bug d'urgence, paramètres mémorisés | ⏳ Ouvert | Report (P1-1) |
-| QUAL-01 | Élevé | ✅ 0 avis composer et npm | ✅ PR #2 | — |
+| QUAL-01 | Élevé | ✅ 0 avis composer et npm | ✅ En production (PR #2) | — |
 | QUAL-02 | Moyen | ✅ `ci.yml` (Pint, Larastan, 3 bases, build, audit) | ⏳ `deploy.yml` inchangé | P1-2 |
-| QUAL-03 | Moyen | 🟡 `.phpunit.result.cache` dé-versionné, README réécrit | ⏳ | Scripts de debug et `out/` : P0-9 |
+| QUAL-03 | Moyen | ✅ Scripts de debug supprimés, `.phpunit.result.cache` dé-versionné, README réécrit | 🔄 Scripts supprimés dans la PR #5 ; **copies du serveur à supprimer à la main** | `out/` (87 Mo) : décision |
 | QUAL-04 | Moyen | 🟡 Tracking, recherche et webhooks journalisés | ⏳ | `\|\| true` de `deploy.yml` (P1-2) |
-| ADM-01 | Moyen | ✅ Corrigé | ✅ PR #2 | — |
+| ADM-01 | Moyen | ✅ Corrigé | ✅ En production (PR #2) | — |
 | ARCH-01 | Moyen | 🟡 Search → Demand par événement | ⏳ | P1-12 |
 | ARCH-02 | Info | Décision d'organisation | | P2-7 |
 

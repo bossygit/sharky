@@ -10,7 +10,7 @@
 
 | # | Action | Responsable | Pourquoi |
 |---|---|---|---|
-| 1 | **Fusionner la PR #2, puis la PR #3** vers `main` | Vous | Protège nasande.cg : OTP verrouillé, plus de session admin depuis la boutique, rôles isolés, XSS neutralisée. La fusion déclenche le déploiement. |
+| 1 | ~~Fusionner la PR #2, puis la PR #3~~ ✅ **Fait le 04/12**, déployé (déploiements OK, site en 200). **Reste : fusionner la PR #5** (lot 2, contient une migration). | Vous | PR #5 : fiabilité des paiements et du stock en production. |
 | 2 | **Ne pas pousser le `main` local** (commit `22093d7`, « checkout without OTP ») | Vous | Il réintroduit la faille critique SEC-01 sur la prod. S'il contient des éléments utiles (contacts, pages légales), les reprendre dans une branche **sans** le retrait de l'OTP. |
 | 3 | Revoir les **comptes du personnel** et leur rôle après déploiement (`admin:create-user --role=…`) | Vous | Les comptes `catalog-editor` perdent l'accès aux commandes et aux paramètres. |
 | 4 | Définir **`TRUSTED_PROXIES`** : vide sur Planethoster, `*` sur Render | Vous | Sans cette variable, l'IP client est mal lue derrière un proxy, ou falsifiable sans proxy. |
@@ -18,14 +18,14 @@
 | 6 | Valider les **durées de conservation** des données comportementales et le **consentement GA4** | Métier et juridique | Ensuite seulement, planifier `behavior:prune --force`. |
 | 7 | Saisir les **synonymes locaux** dans l'admin (porto → port, champ → champagne, cliquot → clicquot, termes en lingala ou kituba usuels…) | Métier | Effet immédiat sur la recherche SQL : il n'y a pas de tolérance aux fautes de frappe sans Meilisearch. |
 | 8 | Décider de l'**hébergement de Nasande Vins** | Vous | La base Render gratuite a expiré (13/11) et le service ne répond plus. |
-| 9 | Valider la **suppression des scripts de debug** à la racine (`fix_status.php` publie tous les produits) et le dé-versionnement de `out/` (87 Mo) | Vous | Ces scripts sont copiés sur le serveur de prod par `rsync`. |
-| 10 | Autoriser la publication de la branche **`audit/sharky-hardening`** (PR vers `feat/nasande-vins`) | Vous | Lots 0 à 4 : 230 tests, CI multi-bases. |
+| 9 | Scripts de debug : ✅ supprimés du dépôt (PR #4, PR #5). **Reste : supprimer leurs copies sur le serveur** (`rsync` sans `--delete`). `out/` (87 Mo) : décision en attente. | Vous | `fix_status.php` passe tous les produits en « publié ». |
+| 10 | ✅ Branche `audit/sharky-hardening` publiée : **PR #4** vers `feat/nasande-vins`. La fusion déclenche un déploiement Render. | Vous | Lots 0 à 4 : 230 tests, CI multi-bases. |
 
 ## P1 — Court terme (prochain mois)
 
 | # | Chantier | Effort | Dépend de |
 |---|---|---|---|
-| 1 | **Reporter les lots 2 et 3 sur `main`** : webhooks idempotents, états de commande, stock et prix au checkout, confirmation manuelle des paiements, recherche (accents, SKU, synonymes), tracking différé, N+1, `catalog:audit-html`, uploads, cookie. Les fichiers concernés sont **identiques** sur `main` avant l'audit, et ce sont précisément les flux de la boutique en production (MySQL). | M | P0-1 |
+| 1 | **Reporter les lots sur `main`**. Lot 2 (commandes, paiements, stock, intégrité) : ✅ **PR #5**. Restent le lot 3 (recherche, tracking différé, N+1), les uploads et le cookie (lot 1), et `catalog:audit-html`. Les fichiers concernés sont identiques sur `main`. | M | PR #5 |
 | 2 | Ajouter `ci.yml` sur `main`, et sécuriser `deploy.yml` : sauvegarde de la base avant `migrate --force`, suppression des `\|\| true`, déploiement conditionné à la CI, environnement GitHub avec approbation manuelle | S | P1-1 |
 | 3 | **Adaptateurs API opérateurs** (`MtnMomoApiProvider`, `AirtelMoneyApiProvider`) implémentant `PaymentProvider` : `initiate` (request-to-pay), `parseWebhook` selon le contrat officiel, et un job de **réconciliation** (`fetchStatus`) pour les paiements sans callback. Les parcours USSD restent disponibles. | L | P0-5 |
 | 4 | **CSP sans `unsafe-inline`** pour les scripts (nonces). Déplacer les scripts inline (GA4, galerie, suggestions) dans des fichiers ou leur attribuer un nonce. | M | — |
