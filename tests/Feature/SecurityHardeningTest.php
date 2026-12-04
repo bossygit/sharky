@@ -72,8 +72,12 @@ class SecurityHardeningTest extends TestCase
             'idempotency_key' => 'AM-'.$order->order_number,
         ]);
 
+        // PAY-02 : un succès n'est appliqué qu'avec montant, devise et identifiant de transaction.
         $payload = json_encode([
             'reference' => 'AM-'.$order->order_number,
+            'transaction_id' => 'AIRTEL-TX-0001',
+            'amount' => 6500,
+            'currency' => 'XAF',
             'status' => 'SUCCESS',
         ]);
         $signature = hash_hmac('sha256', $payload, 'test-secret');

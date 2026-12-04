@@ -147,3 +147,83 @@ Correctifs ciblés pour nasande.cg (commit `704b613`, local, non poussé). Aucun
 Les tests de rendu XSS et de réutilisation de session ont été vérifiés **en échec sans le correctif**.
 
 Suite complète : **161 tests, 386 assertions, 0 échec**. `composer audit` : 0 avis.
+
+---
+
+## Lot 2 — Commandes, paiements, intégrité (2026-12-04)
+
+Décisions métier appliquées :
+- le stock est décompté **à la commande** et restitué à l'annulation ;
+- en Mobile Money (USSD), l'**identifiant de transaction opérateur est obligatoire** pour confirmer un paiement à la main.
+
+### Migration `2026_12_04_000100_harden_orders_and_payments` (additive, réversible)
+
+- `orders` : `stock_reserved_at` et `stock_released_at`, nullables. Les commandes existantes restent à `NULL` : elles n'avaient rien réservé et ne seront donc jamais « restockées ».
+- `order_payments` : `provider_transaction_id`, `amount_received_minor`, `currency_code`, `confirmed_by_user_id` et `confirmed_at`.
+  - **Unicité `(provider, provider_transaction_id)`** : une transaction opérateur ne paie qu'une seule commande. La colonne est nouvelle, aucun doublon préexistant n'est donc possible.
+  - Index `(provider, provider_reference)` : chemin de recherche des webhooks.
+- Nouvelles tables :
+  - `order_status_history` : qui, quand, source, transition, motif ;
+  - `payment_webhook_events` : une ligne par notification, avec unicité `(provider, event_key)` contre le rejeu.
+- Index sur les clés étrangères et `orders.customer_email`, créés **uniquement s'ils manquent** : PostgreSQL ne les crée pas automatiquement, MySQL si.
+- Vérifiée : `migrate`, `rollback`, `migrate` sur SQLite **et sur PostgreSQL 16** (base locale jetable, supprimée ensuite). MySQL n'était pas disponible localement : il sera couvert par la CI au lot 4.
+
+### PAY-03 — États contrôlés
+
+- Enums `OrderStatus` et `PaymentStatus`, avec une table de transitions autorisées.
+- Méthodes métier sur `Order` :
+  - `transitionTo()` lève `InvalidOrderTransition` sur toute transition interdite ;
+  - `markPaid()` est idempotent et ne réécrit pas `paid_at`. Un paiement reçu sur une commande annulée la laisse **annulée** et note un remboursement à traiter. Un paiement remboursé ne repasse jamais « payé » ;
+  - `markPaymentFailed()` et `changePaymentStatus()`.
+- Chaque changement est historisé (`order_status_history`).
+- **Admin** :
+  - le formulaire ne propose plus que les transitions autorisées ;
+  - « payé » ne peut **plus** être choisi à la main ;
+  - un motif peut être saisi ;
+  - la page commande affiche paiements, historique et notifications opérateur.
+- Les libellés de statut de la page commande publique viennent des enums : les statuts `awaiting_payment`, `paid` et `out_for_delivery` n'avaient pas de libellé.
+
+### PAY-01 / PAY-02 — Webhooks idempotents et vérifiés
+
+- `PaymentWebhookProcessor` traite chaque notification ainsi :
+  1. **Anti-rejeu** : clé d'événement tirée de l'en-tête `X-Idempotency-Key`, sinon empreinte SHA-256 du contenu signé.
+  2. **Verrouillage** : transaction avec `lockForUpdate` sur le paiement puis sur la commande.
+  3. **Statuts normalisés** (`succeeded`, `failed`, `pending`, `unknown`). Un `PENDING` ou un `FAILED` ne bloque plus un succès ultérieur : c'était le bug PAY-01. Un succès n'est jamais rétrogradé.
+  4. **Conditions du succès** : il n'est appliqué que si **montant et devise** correspondent et qu'un **identifiant de transaction** est fourni et jamais utilisé. Sinon, le paiement est mis en attente de revue (`held_*`), journalisé et visible dans l'admin.
+- Signature HMAC comparée par `hash_equals` (temps constant).
+- Une référence inconnue renvoie 404 et libère la clé, pour qu'une nouvelle tentative soit traitée.
+
+### PAY-04 — Mobile Money : manuel et API séparés
+
+- Le contrat `PaymentProvider` expose `requiresManualConfirmation()` (vrai pour USSD et espèces) et `parseWebhook()`, qui renvoie une `WebhookNotification` normalisée.
+- `ManualPaymentConfirmation` :
+  - exige l'ID de transaction (Mobile Money) et un montant égal au total ;
+  - refuse une commande annulée ou déjà payée ;
+  - trace l'auteur et l'heure ;
+  - l'unicité de la transaction est garantie **en base**.
+- **Blocage externe documenté** : aucun adaptateur d'API opérateur n'a été créé, faute de documentation et d'identifiants officiels MTN MoMo et Airtel Money. Les noms d'en-têtes et de champs des webhooks restent à valider contre ces contrats. Brancher une API se limitera à implémenter `PaymentProvider`, sans toucher au reste du module.
+
+### ORD-01 — Checkout fiable
+
+- Dans la transaction de commande, les variantes sont **verrouillées**, puis disponibilité (variante active, produit publié), stock et **prix courant** sont revérifiés.
+- Si un prix a changé, la commande est refusée et le panier est mis à jour avec le nouveau prix : le client voit le nouveau total avant de valider.
+- Le stock suivi est décrémenté par une mise à jour conditionnelle (`stock >= quantité`). Un stock non suivi (`NULL`) reste non suivi.
+- En cas de collision du numéro de commande, l'enregistrement est retenté dans un point de sauvegarde (compatible PostgreSQL).
+
+### DATA-01 / DATA-02
+
+- Le SKU est validé `unique` avant la base, y compris face aux variantes supprimées : un message d'erreur au lieu d'une erreur 500.
+- Les slugs de produit, marque et catégorie tiennent compte des éléments supprimés (soft delete), qui réservent toujours leur slug et `canonical_path`.
+- Vider le champ stock d'un produit le laisse **non suivi** : auparavant, il passait à 0, c'est-à-dire en rupture.
+
+### Tests (lot 2)
+
+| Fichier | Tests | Ce qui est vérifié |
+|---|---|---|
+| `OrderLifecycleTest` | 17 | Transitions, historique, idempotence, annulation, stock, confirmation manuelle |
+| `PaymentWebhookReliabilityTest` | 11 | Rejeu, PENDING ou FAILED puis SUCCESS, non-rétrogradation, montant, devise, transaction dupliquée, signatures, référence inconnue, MTN |
+| `CheckoutIntegrityTest` | 10 | Stock, prix, disponibilité, SKU, slugs, champ stock vidé |
+
+`SecurityHardeningTest::test_signed_airtel_webhook_marks_order_paid` a été mis à jour : un « SUCCESS » sans montant ni transaction ne suffit plus pour marquer une commande payée.
+
+Suite complète : **199 tests, 508 assertions, 0 échec**, sous SQLite **et** PostgreSQL 16.

@@ -14,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -51,7 +52,7 @@ class ProductController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->validated($request);
+        $data = $this->validated($request, null);
         $product = $this->products->create($data, $request->user()?->id);
         $imageErrors = $this->attachUploadedImages($request, $product, 0);
 
@@ -74,7 +75,7 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
-        $data = $this->validated($request);
+        $data = $this->validated($request, $product);
         $this->products->update($product, $data);
         $imageErrors = $this->attachUploadedImages($request, $product, $product->images()->count());
 
@@ -139,8 +140,12 @@ class ProductController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Product $product): array
     {
+        // DATA-01 : SKU unique vérifié avant la base (y compris variantes supprimées, qui
+        // conservent leur SKU), pour un message clair au lieu d'une erreur 500.
+        $defaultVariantId = $product?->variants()->withTrashed()->orderByDesc('is_default')->value('id');
+
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'brand_id' => ['nullable', 'exists:brands,id'],
@@ -151,7 +156,7 @@ class ProductController extends Controller
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:320'],
             'featured' => ['nullable', 'boolean'],
-            'sku' => ['nullable', 'string', 'max:64'],
+            'sku' => ['nullable', 'string', 'max:64', Rule::unique('variants', 'sku')->ignore($defaultVariantId)],
             'variant_title' => ['nullable', 'string', 'max:255'],
             'price_minor' => ['required', 'integer', 'min:0'],
             'stock' => ['nullable', 'integer', 'min:0'],

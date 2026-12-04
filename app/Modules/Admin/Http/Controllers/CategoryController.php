@@ -68,10 +68,11 @@ class CategoryController extends Controller
 
     private function uniqueSlug(string $name): string
     {
-        $base = Str::slug($name);
+        $base = Str::slug($name) ?: 'category';
         $slug = $base;
         $n = 2;
-        while (Category::where('slug', $slug)->exists()) {
+        // DATA-01 : les éléments supprimés (soft delete) réservent toujours leur slug (unique en base).
+        while (Category::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $base.'-'.$n++;
         }
 

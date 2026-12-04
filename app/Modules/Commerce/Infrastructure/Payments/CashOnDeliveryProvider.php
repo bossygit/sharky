@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Infrastructure\Payments;
 
+use App\Modules\Commerce\Contracts\InvalidWebhook;
 use App\Modules\Commerce\Contracts\PaymentProvider;
+use App\Modules\Commerce\Contracts\WebhookNotification;
 use App\Modules\Commerce\Domain\Models\Order;
 use Illuminate\Http\Request;
 
@@ -39,8 +41,13 @@ class CashOnDeliveryProvider implements PaymentProvider
         ];
     }
 
-    public function handleWebhook(Request $request): array
+    public function requiresManualConfirmation(): bool
     {
-        return ['handled' => false, 'status' => null, 'message' => 'COD ne supporte pas de webhook.'];
+        return true;
+    }
+
+    public function parseWebhook(Request $request): WebhookNotification
+    {
+        throw new InvalidWebhook('Le paiement à la livraison ne reçoit pas de webhook.');
     }
 }

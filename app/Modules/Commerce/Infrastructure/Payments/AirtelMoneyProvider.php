@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Infrastructure\Payments;
 
 use App\Modules\Commerce\Contracts\PaymentProvider;
+use App\Modules\Commerce\Contracts\WebhookNotification;
 use App\Modules\Commerce\Domain\Models\Order;
 use Illuminate\Http\Request;
 
@@ -53,29 +54,20 @@ class AirtelMoneyProvider implements PaymentProvider
         ];
     }
 
-    public function handleWebhook(Request $request): array
+    /** Parcours USSD marchand : aucune API opérateur appelée, confirmation humaine requise. */
+    public function requiresManualConfirmation(): bool
     {
-        $secret = (string) config('commerce.payments.airtel_money.webhook_secret');
-        if ($secret === '') {
-            return ['handled' => false, 'status' => null, 'message' => 'Secret webhook manquant'];
-        }
-        if ($request->header('X-Airtel-Signature') !== hash_hmac('sha256', $request->getContent(), $secret)) {
-            return ['handled' => false, 'status' => null, 'message' => 'Signature invalide'];
-        }
+        return true;
+    }
 
-        $reference = $request->input('reference') ?? $request->input('transaction_id');
-        $status = $request->input('status');
-
-        if (! $reference) {
-            return ['handled' => false, 'status' => null, 'message' => 'Référence manquante'];
-        }
-
-        return [
-            'handled' => true,
-            'status' => in_array($status, ['SUCCESS', 'success', 'paid'], true) ? 'paid' : 'failed',
-            'message' => null,
-            'provider_reference' => $reference,
-            'idempotency_key' => $request->header('X-Idempotency-Key') ?? $reference,
-        ];
+    public function parseWebhook(Request $request): WebhookNotification
+    {
+        return (new SignedWebhookParser)->parse(
+            request: $request,
+            secret: (string) config('commerce.payments.airtel_money.webhook_secret'),
+            signatureHeader: 'X-Airtel-Signature',
+            referenceFields: ['reference'],
+            transactionFields: ['transaction_id', 'airtel_money_id'],
+        );
     }
 }

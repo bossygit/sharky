@@ -95,7 +95,10 @@ class ProductAdminService
                     'sku' => $data['sku'] ?? $variant->sku,
                     'title' => $data['variant_title'] ?? $variant->title,
                     'price_minor' => (int) ($data['price_minor'] ?? $variant->price_minor),
-                    'stock' => array_key_exists('stock', $data) ? (int) $data['stock'] : $variant->stock,
+                    // DATA-02 : champ vidé = stock non suivi (NULL), comme à la création — pas 0 (rupture).
+                    'stock' => array_key_exists('stock', $data)
+                        ? ($data['stock'] === null ? null : (int) $data['stock'])
+                        : $variant->stock,
                 ]);
             }
 
