@@ -178,13 +178,17 @@ class Product extends Model
      */
     public static function generateUniqueNewSlug(string $title): string
     {
-        $base = Str::slug($title);
+        $base = Str::slug($title) ?: 'produit';
         $slug = $base;
         $n = 2;
+        // DATA-01 : on inclut les produits supprimés (soft delete), dont le canonical_path
+        // reste réservé par la contrainte d'unicité.
         while (
-            self::query()
-                ->where('origin', '<>', 'drupal_migration')
-                ->where('slug', $slug)
+            self::withTrashed()
+                ->where(function (Builder $q) use ($slug) {
+                    $q->where(fn (Builder $q) => $q->where('origin', '<>', 'drupal_migration')->where('slug', $slug))
+                        ->orWhere('canonical_path', '/produits/'.$slug);
+                })
                 ->exists()
         ) {
             $slug = $base.'-'.$n;

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Admin\Application;
 
-use App\Models\User;
-use App\Modules\Catalog\Domain\Models\Brand;
-use App\Modules\Catalog\Domain\Models\Category;
 use App\Modules\Catalog\Domain\Models\Media;
 use App\Modules\Catalog\Domain\Models\Product;
 use App\Modules\Catalog\Domain\Models\Variant;
@@ -89,7 +86,10 @@ class ProductAdminService
                     'sku' => $data['sku'] ?? $variant->sku,
                     'title' => $data['variant_title'] ?? $variant->title,
                     'price_minor' => (int) ($data['price_minor'] ?? $variant->price_minor),
-                    'stock' => array_key_exists('stock', $data) ? (int) $data['stock'] : $variant->stock,
+                    // DATA-02 : champ vidé = stock non suivi (NULL), comme à la création — pas 0 (rupture).
+                    'stock' => array_key_exists('stock', $data)
+                        ? ($data['stock'] === null ? null : (int) $data['stock'])
+                        : $variant->stock,
                 ]);
             }
 

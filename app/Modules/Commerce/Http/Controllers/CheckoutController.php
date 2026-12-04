@@ -62,6 +62,9 @@ class CheckoutController extends Controller
         ]);
 
         try {
+            // ORD-01 : panier revérifié AVANT de consommer le code (prix changé, rupture…).
+            $this->checkout->preflight();
+
             // SEC-05 : l'OTP rattache la commande à un compte client, sans ouvrir de session.
             $customer = $this->otp->verify($data['customer_email'], $data['otp_code']);
 

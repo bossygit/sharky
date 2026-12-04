@@ -4,60 +4,28 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
-use App\Modules\Commerce\Domain\Models\Order;
-use App\Modules\Commerce\Domain\Models\OrderPayment;
-use App\Modules\Commerce\Infrastructure\Payments\PaymentManager;
+use App\Modules\Commerce\Application\PaymentWebhookProcessor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 class PaymentWebhookController extends Controller
 {
-    public function __construct(private PaymentManager $payments) {}
+    public function __construct(private PaymentWebhookProcessor $processor) {}
 
     public function airtel(Request $request): JsonResponse
     {
-        return $this->handle($request, 'airtel_money');
+        return $this->respond($this->processor->process('airtel_money', $request));
     }
 
     public function mtn(Request $request): JsonResponse
     {
-        return $this->handle($request, 'mtn_momo');
+        return $this->respond($this->processor->process('mtn_momo', $request));
     }
 
-    private function handle(Request $request, string $providerCode): JsonResponse
+    /** @param  array{http:int, outcome:string}  $result */
+    private function respond(array $result): JsonResponse
     {
-        $provider = $this->payments->get($providerCode);
-        $result = $provider->handleWebhook($request);
-
-        if (! ($result['handled'] ?? false)) {
-            return response()->json(['ok' => false, 'message' => $result['message'] ?? 'ignored'], 400);
-        }
-
-        $reference = $result['provider_reference'] ?? $request->input('reference');
-        $payment = OrderPayment::query()
-            ->where('provider', $providerCode)
-            ->where('provider_reference', $reference)
-            ->latest('id')
-            ->first();
-
-        if (! $payment) {
-            return response()->json(['ok' => false, 'message' => 'payment not found'], 404);
-        }
-
-        if ($payment->webhook_received_at) {
-            return response()->json(['ok' => true, 'message' => 'already processed']);
-        }
-
-        $payment->status = $result['status'] === 'paid' ? 'paid' : 'failed';
-        $payment->webhook_received_at = now();
-        $payment->payload = array_merge($payment->payload ?? [], ['webhook' => $request->all()]);
-        $payment->save();
-
-        if ($result['status'] === 'paid') {
-            $payment->order->markPaid();
-        }
-
-        return response()->json(['ok' => true]);
+        return response()->json(['ok' => $result['http'] < 400, 'outcome' => $result['outcome']], $result['http']);
     }
 }
