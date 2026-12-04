@@ -28,7 +28,7 @@ npm ci && npm run build
 
 # 5. Base de données
 php artisan migrate --force
-#   (importer le catalogue Drupal si besoin : php artisan catalog:migrate-from-drupal)
+#   (importer le catalogue Drupal si besoin : php artisan migrate:from-drupal)
 
 # 6. Storage + caches
 php artisan storage:link
