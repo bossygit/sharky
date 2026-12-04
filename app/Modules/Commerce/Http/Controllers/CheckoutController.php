@@ -13,7 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
 {
@@ -55,9 +55,11 @@ class CheckoutController extends Controller
             'customer_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $data['customer_email'] = Str::lower(trim($data['customer_email']));
+
         try {
-            $customer = $this->customers->findOrCreate($data['customer_email'], $data['customer_name']);
-            Auth::login($customer);
+            // SEC-01 : pas d'Auth::login ici — un email saisi n'authentifie personne.
+            $customer = $this->customers->resolveForGuestCheckout($data['customer_email'], $data['customer_name']);
 
             $order = $this->checkout->placeOrder($customer, $data);
         } catch (\InvalidArgumentException $e) {

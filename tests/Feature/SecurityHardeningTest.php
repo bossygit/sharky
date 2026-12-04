@@ -126,6 +126,14 @@ class SecurityHardeningTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'admin@nasande.cg']);
     }
 
+    public function test_admin_create_user_requires_explicit_email(): void
+    {
+        $this->artisan('admin:create-user', ['--password' => 'UniqueAdminPass!42'])
+            ->assertFailed();
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public function test_admin_create_user_with_password_succeeds(): void
     {
         $this->artisan('admin:create-user', [

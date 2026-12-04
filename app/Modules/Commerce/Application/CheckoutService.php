@@ -13,6 +13,7 @@ use App\Modules\Commerce\Infrastructure\Payments\PaymentManager;
 use App\Modules\Commerce\Mail\NewOrderAdminMail;
 use App\Modules\Commerce\Mail\OrderConfirmationMail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -37,7 +38,7 @@ class CheckoutService
     /**
      * @param  array{customer_name:string,customer_email:string,customer_phone:string,delivery_address_text:string,payment_method:string,customer_notes?:?string}  $data
      */
-    public function placeOrder(User $customer, array $data): Order
+    public function placeOrder(?User $customer, array $data): Order
     {
         if ($this->cart->isEmpty()) {
             throw new InvalidArgumentException('Panier vide.');
@@ -56,7 +57,7 @@ class CheckoutService
             $total = $subtotal + $shipping;
 
             $order = Order::create([
-                'user_id' => $customer->id,
+                'user_id' => $customer?->id,
                 'customer_email' => $data['customer_email'],
                 'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'],
@@ -125,7 +126,7 @@ class CheckoutService
                 Mail::to($adminEmails)->send(new NewOrderAdminMail($order));
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Commande enregistrée mais emails non envoyés.', [
+            Log::warning('Commande enregistrée mais emails non envoyés.', [
                 'order_id' => $order->id,
                 'error' => $e->getMessage(),
             ]);

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Hash;
 class CreateAdminUserCommand extends Command
 {
     protected $signature = 'admin:create-user
-        {--email=admin@nasande-vins.cg : Email admin}
+        {--email= : Email admin (obligatoire)}
         {--name=Administrateur : Nom}
         {--password= : Mot de passe (obligatoire)}';
 
@@ -19,9 +19,14 @@ class CreateAdminUserCommand extends Command
 
     public function handle(): int
     {
-        $email = (string) $this->option('email');
+        $email = strtolower(trim((string) $this->option('email')));
         $name = (string) $this->option('name');
         $password = (string) $this->option('password');
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->error('Option --email obligatoire et valide (aucune adresse par défaut).');
+
+            return self::FAILURE;
+        }
         if ($password === '') {
             $this->error('Option --password obligatoire (pas de mot de passe par défaut).');
 
