@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Domain\Models;
 
+use App\Modules\Catalog\Domain\Casts\SanitizedHtml;
+use App\Modules\Enrichment\Domain\Models\EnrichmentDraft;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -48,6 +50,8 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'short_description_html' => SanitizedHtml::class,
+            'description_html' => SanitizedHtml::class,
             'features' => 'array',
             'specifications' => 'array',
             'faqs' => 'array',
@@ -86,7 +90,7 @@ class Product extends Model
 
     public function enrichmentDrafts(): HasMany
     {
-        return $this->hasMany(\App\Modules\Enrichment\Domain\Models\EnrichmentDraft::class);
+        return $this->hasMany(EnrichmentDraft::class);
     }
 
     public function defaultVariant(): HasMany

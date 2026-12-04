@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Domain\Models;
 
+use App\Modules\Catalog\Domain\Casts\SanitizedHtml;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,8 @@ class Brand extends Model
     {
         return [
             'published_at' => 'datetime',
+            // SEC-03 : la description est rendue en HTML sur /brand/{slug}.
+            'description' => SanitizedHtml::class,
         ];
     }
 
