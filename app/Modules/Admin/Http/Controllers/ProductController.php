@@ -32,7 +32,9 @@ class ProductController extends Controller
             $query->where('origin', $origin);
         }
         if ($search = $request->string('q')->toString()) {
-            $query->where('title', 'ilike', '%'.$search.'%');
+            // ADM-01 : ILIKE n'existe qu'en PostgreSQL (la prod nasande.cg est en MySQL).
+            $op = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where('title', $op, '%'.$search.'%');
         }
 
         $products = $query->paginate(20)->withQueryString();

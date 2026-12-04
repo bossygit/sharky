@@ -12,7 +12,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Auth;
 
 class CheckoutController extends Controller
 {
@@ -63,8 +62,8 @@ class CheckoutController extends Controller
         ]);
 
         try {
+            // SEC-05 : l'OTP rattache la commande à un compte client, sans ouvrir de session.
             $customer = $this->otp->verify($data['customer_email'], $data['otp_code']);
-            Auth::login($customer);
 
             $order = $this->checkout->placeOrder($customer, $data);
         } catch (\InvalidArgumentException $e) {

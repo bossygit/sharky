@@ -15,7 +15,7 @@ Route::delete('/panier/{variantId}', [CartController::class, 'remove'])->name('c
 
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
 Route::post('/checkout/otp', [CheckoutController::class, 'sendOtp'])->middleware('throttle:5,1')->name('checkout.otp');
-Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 
 Route::get('/commande/{uuid}', [OrderController::class, 'show'])->name('order.show');
 
