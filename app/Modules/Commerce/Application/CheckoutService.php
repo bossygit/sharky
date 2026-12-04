@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Application;
 
 use App\Models\User;
+use App\Modules\Admin\Domain\Authorization\Role;
 use App\Modules\Commerce\Domain\Models\CommerceSetting;
 use App\Modules\Commerce\Domain\Models\Order;
 use App\Modules\Commerce\Domain\Models\OrderItem;
@@ -117,7 +118,8 @@ class CheckoutService
             Mail::to($order->customer_email)->send(new OrderConfirmationMail($order));
 
             $adminEmails = User::query()
-                ->whereIn('role', ['admin', 'catalog-editor'])
+                // SEC-02 : seuls les rôles qui traitent les commandes reçoivent leurs données personnelles.
+                ->whereIn('role', [Role::Admin->value, Role::OrderManager->value])
                 ->pluck('email')
                 ->filter()
                 ->all();

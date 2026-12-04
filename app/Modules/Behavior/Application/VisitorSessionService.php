@@ -4,22 +4,23 @@ declare(strict_types=1);
 
 namespace App\Modules\Behavior\Application;
 
-use App\Modules\Behavior\Domain\Models\BehaviorEvent;
 use App\Modules\Behavior\Domain\Models\VisitorSession;
-use App\Modules\Observability\Application\DomainEventRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class VisitorSessionService
 {
-    private const COOKIE = 'nasande_sid';
-
     public function __construct(private Request $request) {}
+
+    private function cookieName(): string
+    {
+        return (string) config('behavior.visitor_cookie.name', 'nasande_sid');
+    }
 
     public function resolve(): VisitorSession
     {
-        $id = $this->request->cookie(self::COOKIE);
+        $id = $this->request->cookie($this->cookieName());
         if ($id && Str::isUuid($id)) {
             $session = VisitorSession::find($id);
             if ($session) {
@@ -46,14 +47,27 @@ class VisitorSessionService
             'last_seen_at' => now(),
         ]);
 
-        cookie()->queue(cookie(self::COOKIE, $session->id, 60 * 24 * 30, '/', null, false, true, false, 'Lax'));
+        // SEC-07 : Secure en HTTPS (ou forcé par SESSION_SECURE_COOKIE), HttpOnly, SameSite=Lax.
+        // Le cookie n'est pas chiffré (exclu dans bootstrap/app.php) : c'est un UUID aléatoire
+        // sans privilège, et il doit rester lisible par le beacon (groupe de routes « api »).
+        cookie()->queue(cookie(
+            name: $this->cookieName(),
+            value: $session->id,
+            minutes: 60 * 24 * (int) config('behavior.visitor_cookie.lifetime_days', 30),
+            path: '/',
+            domain: null,
+            secure: (bool) (config('session.secure') ?? $this->request->isSecure()),
+            httpOnly: true,
+            raw: false,
+            sameSite: 'lax',
+        ));
 
         return $session;
     }
 
     public function currentId(): ?string
     {
-        $id = $this->request->cookie(self::COOKIE);
+        $id = $this->request->cookie($this->cookieName());
 
         return ($id && Str::isUuid($id)) ? $id : null;
     }

@@ -135,6 +135,7 @@ Modules : Catalog, Search, Behavior, Demand, Enrichment, SEO, Commerce, Admin, O
 
 - **Fichier** : `bootstrap/app.php:16` (`$middleware->trustProxies(at: '*')`), ajouté pour Render. Absent de `origin/main`.
 - **Constat** : `X-Forwarded-For` est cru tel quel. Le PoC envoie 12 tentatives de login (limite 5/min) avec un `X-Forwarded-For` différent à chaque fois : aucun 429.
+- **Précision (lot 1)** : avec `'*'`, Laravel ne fait confiance qu'au pair TCP direct. Derrière un proxy qui **ajoute** l'IP réelle en fin de `X-Forwarded-For` (cas habituel de Render), l'IP retenue est donc la bonne, et le risque est réduit sur Render. Il est **réel** dès que l'application est joignable sans ce proxy, ce qui est le cas sur Planethoster ou en accès direct, situation que reproduit le PoC. Je n'ai pas vérifié le comportement exact du proxy Render.
 - **Conséquences** :
   - force brute du mot de passe admin possible ;
   - `ip_hash` et journaux falsifiables ;

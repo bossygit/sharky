@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Proxies de confiance (SEC-04)
+    |--------------------------------------------------------------------------
+    |
+    | Vide : aucun proxy (X-Forwarded-* ignorés). "*" : faire confiance au pair
+    | direct (plateforme accessible uniquement via son proxy, ex. Render).
+    | Sinon : liste d'IP/CIDR séparées par des virgules.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

@@ -22,12 +22,17 @@
             @foreach ($orders as $order)
                 <tr>
                     <td><code>{{ $order->order_number }}</code></td>
-                    <td>{{ $order->customer_name }}<br><span class="muted">{{ $order->customer_email }}</span></td>
+                    @can('view-customer-data')
+                        <td>{{ $order->customer_name }}<br><span class="muted">{{ $order->customer_email }}</span></td>
+                    @else
+                        {{-- Analyste : données personnelles masquées --}}
+                        <td>{{ $order->maskedCustomerName() }}<br><span class="muted">{{ $order->maskedCustomerEmail() }}</span></td>
+                    @endcan
                     <td>{{ $order->formattedTotal() }}</td>
                     <td><span class="badge">{{ $order->status }}</span></td>
                     <td>{{ $order->payment_method }}</td>
                     <td>{{ $order->placed_at?->format('d/m/Y H:i') }}</td>
-                    <td><a href="{{ route('admin.orders.show', $order) }}">Voir</a></td>
+                    <td>@can('view-customer-data')<a href="{{ route('admin.orders.show', $order) }}">Voir</a>@endcan</td>
                 </tr>
             @endforeach
             </tbody>

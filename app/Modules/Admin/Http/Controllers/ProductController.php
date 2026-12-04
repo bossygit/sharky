@@ -53,16 +53,12 @@ class ProductController extends Controller
     {
         $data = $this->validated($request);
         $product = $this->products->create($data, $request->user()?->id);
-
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $i => $file) {
-                $this->products->attachImage($product, $file, $i);
-            }
-        }
+        $imageErrors = $this->attachUploadedImages($request, $product, 0);
 
         return redirect()
             ->route('admin.products.edit', $product)
-            ->with('success', 'Produit créé en brouillon.');
+            ->with('success', 'Produit créé en brouillon.')
+            ->with('error', $imageErrors === [] ? null : implode(' ', $imageErrors));
     }
 
     public function edit(Product $product): View
@@ -80,17 +76,12 @@ class ProductController extends Controller
     {
         $data = $this->validated($request);
         $this->products->update($product, $data);
-
-        if ($request->hasFile('images')) {
-            $start = $product->images()->count();
-            foreach ($request->file('images') as $i => $file) {
-                $this->products->attachImage($product, $file, $start + $i);
-            }
-        }
+        $imageErrors = $this->attachUploadedImages($request, $product, $product->images()->count());
 
         return redirect()
             ->route('admin.products.edit', $product)
-            ->with('success', 'Produit mis à jour.');
+            ->with('success', 'Produit mis à jour.')
+            ->with('error', $imageErrors === [] ? null : implode(' ', $imageErrors));
     }
 
     public function publish(Product $product): RedirectResponse
@@ -128,6 +119,25 @@ class ProductController extends Controller
         return back()->with('success', 'Image retirée.');
     }
 
+    /**
+     * Rattache les images envoyées ; une image refusée n'annule pas l'enregistrement du produit.
+     *
+     * @return list<string> messages d'erreur, un par image refusée
+     */
+    private function attachUploadedImages(Request $request, Product $product, int $startPosition): array
+    {
+        $errors = [];
+        foreach ((array) $request->file('images', []) as $i => $file) {
+            try {
+                $this->products->attachImage($product, $file, $startPosition + (int) $i);
+            } catch (\InvalidArgumentException $e) {
+                $errors[] = $file->getClientOriginalName().' : '.$e->getMessage();
+            }
+        }
+
+        return $errors;
+    }
+
     /** @return array<string, mixed> */
     private function validated(Request $request): array
     {
@@ -145,8 +155,8 @@ class ProductController extends Controller
             'variant_title' => ['nullable', 'string', 'max:255'],
             'price_minor' => ['required', 'integer', 'min:0'],
             'stock' => ['nullable', 'integer', 'min:0'],
-            'images' => ['nullable', 'array'],
-            'images.*' => ['image', 'max:5120'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120', 'dimensions:max_width=6000,max_height=6000'],
 
             // Fiche vin (stockée dans le JSON `specifications`)
             'millesime' => ['nullable', 'string', 'max:12'],
