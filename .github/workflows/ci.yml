@@ -140,7 +140,7 @@ jobs:
           php-version: ${{ env.PHP_VERSION }}
           extensions: ${{ env.PHP_EXTENSIONS }}
           coverage: none
-      - run: composer audit --no-interaction
+      - run: composer audit --locked --no-interaction
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
