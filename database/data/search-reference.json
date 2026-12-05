@@ -16,7 +16,7 @@
         {"query": "NV-BOLLINGER-SPECIAL-CUVEE", "expect": ["Bollinger Special Cuvée"], "kind": "référence (SKU)"},
         {"query": "bollinger-special", "expect": ["Bollinger Special Cuvée"], "kind": "référence partielle"},
         {"query": "veuve clicquot", "expect": ["Veuve Clicquot Yellow Label"], "kind": "marque"},
-        {"query": "veuve cliquot", "expect": ["Veuve Clicquot Yellow Label"], "kind": "faute de frappe (nécessite Meilisearch ou un synonyme)"},
+        {"query": "veuve cliquot", "expect": ["Veuve Clicquot Yellow Label"], "kind": "faute de frappe, couverte par un synonyme (migration 2026_12_05_000100)"},
         {"query": "porto", "expect": ["Graham's 10 Year Old Tawny Port"], "kind": "terme local (nécessite le synonyme porto → port)"},
         {"query": "chateaux margaux", "expect": ["Château Margaux Grand Vin"], "kind": "pluriel + accent"},
         {"query": "rieslings", "expect": ["Trimbach Riesling"], "kind": "pluriel (cépage)"},

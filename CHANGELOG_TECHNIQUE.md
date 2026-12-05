@@ -582,3 +582,17 @@ Branche `ci/larastan`. ROADMAP P1-2, QUAL-02.
 - Vérification : `/up`, l'accueil et une recherche répondent en 200. Contrôles complémentaires :
   - panier, fiche catégorie, connexion admin, sitemap et suggestions : 200 ;
   - `/checkout` sans panier redirige vers `/panier`, comportement attendu.
+
+---
+
+## Synonymes pour deux fautes de frappe — PR #9 (main) et branche vins (2026-12-05)
+
+La recherche SQL ne tolère pas les fautes de frappe : seul Meilisearch le fait. Les deux derniers échecs des jeux de référence étaient des fautes sur un nom de marque.
+
+- Migration de données `2026_12_05_000100_add_typo_synonyms`, sur le modèle de `2026_05_26_000031` : maybelline ↔ maybeline, clicquot ↔ cliquot.
+  - Le même fichier sert aux deux lignes de produit : chaque synonyme est sans effet sur l'autre catalogue.
+  - Un groupe déjà créé dans l'admin pour la marque est complété, jamais écrasé. La migration peut être relancée sans effet supplémentaire.
+  - Le retour arrière ne retire que les fautes ajoutées.
+- **Vitrine vins : 22/23 → 23/23** (`search:evaluate` sur le catalogue de démonstration).
+- **nasande.cg : 20/21 → 21/21 attendu** après déploiement. Le cas « maybeline » passe dans les tests.
+- Tests : les deux requêtes trouvent le bon produit, et échouent sans la migration. Complément d'un groupe existant, idempotence et retour arrière vérifiés. 241 tests sur la branche vins, 237 sur `main`.

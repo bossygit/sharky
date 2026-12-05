@@ -41,6 +41,7 @@ class SearchRelevanceTest extends TestCase
         $this->product('Miraval Rosé', '2023-MIRAVAL', $roses);
         $this->product("Graham's 10 Year Old Tawny Port", 'NV-GRAHAMS-10', null);
         $this->product("Château d'Esclans Whispering Angel", 'ROSE-WA-2023', $roses, brand: "Château d'Esclans");
+        $this->product('Veuve Clicquot Yellow Label', 'NV-VEUVE-CLICQUOT', $champagnes, brand: 'Veuve Clicquot');
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -62,6 +63,7 @@ class SearchRelevanceTest extends TestCase
         yield 'marque sans apostrophe' => ['chateau desclans', "Château d'Esclans Whispering Angel"];
         yield 'apostrophe typographique' => ['château d’esclans', "Château d'Esclans Whispering Angel"];
         yield 'trait d\'union dans la requête' => ['cotes-du-rhone', 'E. Guigal Côtes du Rhône Rouge'];
+        yield 'faute de frappe sur une maison (synonyme)' => ['veuve cliquot', 'Veuve Clicquot Yellow Label'];
     }
 
     #[DataProvider('cases')]
