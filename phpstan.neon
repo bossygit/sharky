@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    paths:
+        - app/
+    # Niveau 5 : types des arguments et retours vérifiés. Les remarques antérieures (code
+    # défensif du module Enrichment/Demand) sont gelées dans phpstan-baseline.neon ;
+    # tout NOUVEAU code doit être propre.
+    level: 5
+    tmpDir: storage/framework/cache/phpstan

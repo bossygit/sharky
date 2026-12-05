@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Commerce\Application\CartService;
 use App\Modules\Commerce\Application\CheckoutService;
-use App\Modules\Catalog\Domain\Models\Variant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

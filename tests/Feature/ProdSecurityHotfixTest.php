@@ -37,6 +37,9 @@ class ProdSecurityHotfixTest extends TestCase
             $this->checkout('client@test.cg', '000000')->assertRedirect();
         }
 
+        // Invalidé dès le 5e échec, sans attendre une 6e tentative.
+        $this->assertSame(0, CustomerOtp::whereNull('consumed_at')->count());
+
         // Le bon code ne doit plus être accepté : l'OTP a été invalidé.
         $this->checkout('client@test.cg', '123456')->assertRedirect();
 

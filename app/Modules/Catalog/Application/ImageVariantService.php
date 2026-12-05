@@ -25,7 +25,7 @@ class ImageVariantService
 
     public function generate(Media $media): void
     {
-        if ($media->disk !== 'public' || $media->path === null || $media->path === '') {
+        if ($media->disk !== 'public' || $media->path === '') {
             return;
         }
 

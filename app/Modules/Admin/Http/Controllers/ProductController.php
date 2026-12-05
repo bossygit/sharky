@@ -34,7 +34,7 @@ class ProductController extends Controller
         }
         if ($search = $request->string('q')->toString()) {
             // ADM-01 : ILIKE n'existe qu'en PostgreSQL (la prod nasande.cg est en MySQL).
-            $op = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $op = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
             $query->where('title', $op, '%'.$search.'%');
         }
 

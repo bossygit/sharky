@@ -1,7 +1,7 @@
 name: CI / Deploy
 
 # CI sur chaque pull request vers main ; déploiement de nasande.cg à chaque push sur main,
-# seulement si les tests (SQLite et MySQL) et le build front passent.
+# seulement si l'analyse statique, les tests (SQLite et MySQL) et le build front passent.
 on:
   push:
     branches: [ main ]
@@ -77,6 +77,12 @@ jobs:
       - name: Pint (code style, non-bloquant)
         if: matrix.database == 'sqlite'
         run: ./vendor/bin/pint --test || echo "::warning::Pint style issues found (non-blocking)"
+
+      # Bloquant : tout nouveau code doit passer Larastan niveau 5. Les remarques antérieures
+      # sont gelées dans phpstan-baseline.neon (à réduire, jamais à enrichir).
+      - name: Analyse statique (Larastan)
+        if: matrix.database == 'sqlite'
+        run: ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
       - name: PHPUnit
         run: php artisan test
