@@ -662,3 +662,38 @@ Valeurs jamais affichées.
 - Mais le produit attendu, « Maybelline Superstay Primer », arrive 73e par ordre alphabétique, au-delà des 24 résultats évalués.
 - « maybeline superstay » le trouve seul : c'est la requête à mettre dans le jeu de référence.
 - Correction de la mention précédente : « 21/21 attendu après la PR #9 » était faux pour cette raison.
+
+---
+
+## Enrichissement IA activé avec NVIDIA en production (2026-12-05)
+
+Vous avez ajouté `NVIDIA_API_KEY` au `.env` du serveur.
+
+### Vérifications (clé jamais affichée)
+- Clé présente dans le `.env`, mais absente de la configuration en cache, qui datait du dernier déploiement.
+- Catalogue NVIDIA de votre compte : 31 modèles, dont `nvidia/nemotron-3.5-super-vl-120b-a12b`. Le modèle par défaut du code, `google/gemma-4-31b-it`, **n'y figure pas**.
+- Test court en mode JSON :
+
+| Modèle | Temps | JSON valide |
+|---|---|---|
+| super-vl, raisonnement activé | 2,9 s | oui |
+| super-vl, raisonnement désactivé | 0,8 s | oui |
+| nemotron-3.5-lightning-30b | 0,9 s | oui |
+| mistral-large-4 | 55 s | oui |
+
+### Changement sur le serveur
+- Sauvegarde préalable : `.env.bak-20261205-nvidia` (0600, hors racine web, ignorée par le déploiement).
+- Modification : `LLM_PROVIDER=nvidia` (au lieu de `deepseek`), ajout de `NVIDIA_MODEL_CHAT=nvidia/nemotron-3.5-super-vl-120b-a12b`.
+- Puis `config:cache` et `queue:restart`. Le worker cron reprend la nouvelle configuration chaque minute. Site vérifié en 200.
+
+### Essai à blanc de bout en bout (transaction annulée, aucune écriture conservée)
+Produit #525, Rogé Cavaillès Savon Surgras Lait et Miel. Mêmes étapes que `EnrichmentOrchestrator` : 5 sources trouvées par Brave (Pharmacie Polygone, Amazon, 3P Pharma…), puis appel au modèle et validation.
+
+| Mode | Temps du modèle | Jetons en sortie | Validateur |
+|---|---|---|---|
+| Raisonnement activé (configuration actuelle) | **33 s** | 3 910 | `meta_title` > 60 caractères |
+| Raisonnement désactivé | **6,7 s** | 680 | idem, plus une `meta_description` hors plage |
+
+- Les deux fiches sont cohérentes et fidèles aux sources : description, points clés, FAQ, champs SEO.
+- **Risque** : la limite d'attente est de 60 s, et le mode actuel en prend 33 sur un produit simple.
+- **Recommandation** : une petite PR pour pouvoir désactiver le raisonnement (`NVIDIA_ENABLE_THINKING=false`). Elle remplacerait aussi le modèle par défaut inexistant et corrigerait un réglage mal rattaché : le client NVIDIA lit son nombre de tentatives dans la configuration DeepSeek.
