@@ -737,3 +737,12 @@ Sélection : GA4, fiches produits les plus vues sur 90 jours (pages `/index.php/
 - **Beurre de karité SINA** : les sources portent des noms proches (Sine, Sana), donc pas forcément la même marque, malgré une confiance de 0,90. Le contenu reste générique au karité.
 - **Rogé Cavaillès** : `meta_title` de 71 caractères (au-delà de 60).
 - **Ellya Intima** : contenu sobre et fidèle, avec le site officiel parmi les sources.
+
+### PR #14 et Vichy Deo Homme (2026-12-05)
+- **PR #14** (ouverte, CI verte), sur le prix dans les textes générés :
+  - le prompt ne transmet plus le prix au modèle et lui interdit d'en écrire un ;
+  - le validateur signale tout prix restant sur la page de relecture, y compris un prix repris d'une source.
+  - 23 tests, dont 15 qui échouent sur l'ancien code.
+- **Vichy Deo Homme 50ml** (#494, 4ᵉ fiche la plus vue sur 30 jours) : tâche #6, 5 brouillons en 8 s, 5 sources (Boticinal, Pharma360, E.Leclerc, Beautyshop, Amazon).
+  - Contenu fidèle : anti-transpirant 48 h, peaux sensibles, roll-on 50 ml.
+  - À corriger pendant la relecture : `meta_description` contient « Prix : 9 675 FCFA », car la PR #14 n'est pas encore en production. `meta_title` fait 66 caractères. La confiance SEO est de 0,10.
