@@ -804,3 +804,8 @@ Sélection : GA4, fiches produits les plus vues sur 90 jours (pages `/index.php/
 - Ouverte, CI verte, pas encore fusionnée.
 - Points clés sous la description ; FAQ en bas de page, en accordéon `<details>` sans JavaScript ; texte échappé ; données mal formées ignorées.
 - 5 tests, dont 3 qui échouent sans la modification. Rendu vérifié sur bureau et mobile. 288 tests au total.
+
+### PR #15 en production (2026-12-05, 20 h 29)
+- Fusionnée avec votre accord. Déploiement : sauvegarde de 4,6 Mo (10 conservées, le maximum), « Nothing to migrate », « Deploy OK », site en 200.
+- **Vérification des pages publiques** : sur les 6 fiches enrichies, le nombre de points clés et de questions affichés correspond aux données (4 à 7 points clés, 2 à 4 questions), dans le bon ordre (description, points clés, puis FAQ sous l'article).
+- Une fiche non enrichie (Neutrogena Pureté Pamplemousse) reste inchangée : aucun des deux blocs.
