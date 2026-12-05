@@ -843,3 +843,10 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
   - rien n'est envoyé au client quand le statut change.
 - **Email** : envoi SMTP depuis nasande.cg, **jamais exercé en production** (0 envoi). À tester avant d'en dépendre.
 - **Mesure** : GA4 ne reçoit que des `page_view`, aucun événement d'e-commerce.
+
+### Précision de votre part : commandes prévues sur WhatsApp (2026-12-05)
+- Le blocage était voulu dans un premier temps : les commandes devaient passer par WhatsApp, sans paiement sur le site.
+- Constat :
+  - **aucun lien WhatsApp** n'existe sur le site, ni dans le code ni sur les pages en ligne (accueil, fiche produit, panier) ;
+  - le bouton « Ajouter au panier », le panier et le formulaire de commande restent affichés.
+- Conséquence : les visiteurs qui veulent acheter (20 sur la page de commande en 90 jours) aboutissent à un formulaire qu'ils ne peuvent pas envoyer, sans autre moyen de vous joindre depuis le site.
