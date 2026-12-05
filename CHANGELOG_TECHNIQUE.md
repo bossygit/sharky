@@ -799,3 +799,8 @@ Sélection : GA4, fiches produits les plus vues sur 90 jours (pages `/index.php/
 - Le filtre HTML (SEC-03) encode l'apostrophe des descriptions en `&#039;` à l'écriture. L'affichage est normal.
 - **Pages publiques** (6 en HTTP 200) : nouveaux `<title>` et meta description en ligne, sans prix ni double encodage ; description visible.
 - **Constat** : les points clés (`features`) et la FAQ (`faqs`) sont enregistrés, mais **aucune vue publique ne les affiche** (aucune référence dans les vues du catalogue).
+
+### PR #15 : points clés et FAQ sur la fiche produit (2026-12-05)
+- Ouverte, CI verte, pas encore fusionnée.
+- Points clés sous la description ; FAQ en bas de page, en accordéon `<details>` sans JavaScript ; texte échappé ; données mal formées ignorées.
+- 5 tests, dont 3 qui échouent sans la modification. Rendu vérifié sur bureau et mobile. 288 tests au total.
