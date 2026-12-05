@@ -13,7 +13,9 @@ class EnrichmentPromptBuilder
     public function build(Product $product, array $sources): string
     {
         $brand = $product->brand?->name ?? 'Non renseignée';
-        $price = $product->formattedPrice() ?? 'Non renseigné';
+        // Pas de prix dans le prompt : le modèle le recopiait dans les textes SEO (« Prix :
+        // 2 880 FCFA »), qui devenaient faux au premier changement de prix. La fiche affiche
+        // déjà le prix à jour.
         $description = trim(strip_tags((string) ($product->description_html ?: $product->short_description_html ?: '')));
 
         $sourcesBlock = '';
@@ -29,7 +31,6 @@ class EnrichmentPromptBuilder
         return <<<PROMPT
 PRODUIT : {$product->title}
 MARQUE  : {$brand}
-PRIX    : {$price}
 DESCRIPTION_ACTUELLE: {$description}
 
 SOURCES COLLECTÉES (extraits) :
@@ -45,7 +46,9 @@ SCHÉMA DE SORTIE (JSON uniquement) :
   "evidence": [{"field": string, "source_index": number, "confidence": number}]
 }
 
-Règles : français, Congo (XAF), pas d'invention de specs numériques, evidence obligatoire par champ renseigné.
+Règles : français (Congo), pas d'invention de specs numériques, evidence obligatoire par champ renseigné.
+Aucun prix, montant, devise, promotion ni disponibilité dans AUCUN champ, même si une source en cite :
+le prix est affiché à part sur la fiche et change.
 PROMPT;
     }
 
@@ -53,10 +56,11 @@ PROMPT;
     {
         return <<<'SYSTEM'
 Tu es un assistant qui structure des informations produit pour un site e-commerce
-en français au Congo (devise XAF). Tu réponds UNIQUEMENT en JSON conforme au schéma
-fourni. Chaque champ enrichi doit s'appuyer sur au moins une source citée dans
-"evidence". Si tu n'as pas d'information fiable, mets null. N'invente JAMAIS de
-caractéristique numérique, de poids, de dimension ou d'ingrédient.
+en français au Congo. Tu réponds UNIQUEMENT en JSON conforme au schéma fourni.
+Chaque champ enrichi doit s'appuyer sur au moins une source citée dans "evidence".
+Si tu n'as pas d'information fiable, mets null. N'invente JAMAIS de caractéristique
+numérique, de poids, de dimension ou d'ingrédient. N'écris JAMAIS de prix, de
+montant ni de devise : le site affiche le prix à jour séparément.
 SYSTEM;
     }
 }
