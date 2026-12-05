@@ -18,6 +18,11 @@
         {"query": "veuve clicquot", "expect": ["Veuve Clicquot Yellow Label"], "kind": "marque"},
         {"query": "veuve cliquot", "expect": ["Veuve Clicquot Yellow Label"], "kind": "faute de frappe (nécessite Meilisearch ou un synonyme)"},
         {"query": "porto", "expect": ["Graham's 10 Year Old Tawny Port"], "kind": "terme local (nécessite le synonyme porto → port)"},
+        {"query": "chateaux margaux", "expect": ["Château Margaux Grand Vin"], "kind": "pluriel + accent"},
+        {"query": "rieslings", "expect": ["Trimbach Riesling"], "kind": "pluriel (cépage)"},
+        {"query": "whispering angels", "expect": ["Château d'Esclans Whispering Angel"], "kind": "pluriel"},
+        {"query": "grahams", "expect": ["Graham's 10 Year Old Tawny Port"], "kind": "marque sans apostrophe (trouvée aussi par le SKU)"},
+        {"query": "cotes-du-rhone", "expect": ["E. Guigal Côtes du Rhône Rouge"], "kind": "trait d'union dans la requête"},
         {"query": "%", "expect": [], "kind": "joker SQL : ne doit rien renvoyer"}
     ]
 }

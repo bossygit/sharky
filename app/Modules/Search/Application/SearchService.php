@@ -56,7 +56,7 @@ class SearchService
                     ->where('status', 'published')
                     ->take($limit)
                     ->get()
-                    ->load(['brand', 'variants', 'images']);
+                    ->load(['brand', 'variants.images', 'images']);
             } catch (\Throwable $e) {
                 // SRCH-01 : la bascule vers SQL n'est plus silencieuse (log + compteur journalier).
                 $this->reportMeilisearchFallback($e);
@@ -83,10 +83,13 @@ class SearchService
         }
 
         $title = $this->normalized('products.title');
-        $builder = Product::published()->with(['brand', 'variants', 'images']);
+        $builder = Product::published()->with(['brand', 'variants.images', 'images']);
 
         foreach ($terms as $term) {
-            $alternatives = $this->withSynonyms($term);
+            $alternatives = array_values(array_unique(array_map(
+                fn (string $alternative) => self::stem($alternative),
+                $this->withSynonyms($term),
+            )));
 
             $builder->where(function (Builder $match) use ($alternatives, $title) {
                 foreach ($alternatives as $alternative) {
@@ -110,8 +113,9 @@ class SearchService
         }
 
         // Pertinence : requête complète dans le titre, puis premier mot dans le titre, puis mise en avant.
-        $fullLike = '%'.$this->escapeLike(implode(' ', $terms)).'%';
-        $firstLike = '%'.$this->escapeLike($terms[0]).'%';
+        $stems = array_map(fn (string $term) => self::stem($term), $terms);
+        $fullLike = '%'.$this->escapeLike(implode(' ', $stems)).'%';
+        $firstLike = '%'.$this->escapeLike($stems[0]).'%';
 
         return $builder
             ->orderByRaw("CASE WHEN {$title} LIKE ? ESCAPE '!' THEN 0 WHEN {$title} LIKE ? ESCAPE '!' THEN 1 ELSE 2 END", [$fullLike, $firstLike])
@@ -127,24 +131,49 @@ class SearchService
         return Str::lower(Str::ascii($text));
     }
 
-    /** @return list<string> mots normalisés, sans mots vides, 6 au maximum */
+    /**
+     * Mots normalisés, sans mots vides, 6 au maximum.
+     *
+     * Apostrophes et traits d'union séparent les mots (« l'oréal » → oreal, « johnson's » →
+     * johnson, « après-rasage » → apres, rasage) ; les lettres isolées issues de l'élision
+     * (l, d, s…) sont ignorées, les chiffres isolés conservés (« taille 1 »).
+     *
+     * @return list<string>
+     */
     private function terms(string $query): array
     {
-        $words = preg_split('/[\s,;\/]+/u', self::normalizeText($query)) ?: [];
+        $words = preg_split("/[\\s,;\\/'’\\-]+/u", self::normalizeText($query)) ?: [];
         $words = array_filter(
-            array_map(fn (string $w) => trim($w, " \t\n\r\0\x0B.'\"()"), $words),
-            fn (string $w) => $w !== '' && ! in_array($w, self::STOPWORDS, true),
+            array_map(fn (string $w) => trim($w, " \t\n\r\0\x0B.\"()"), $words),
+            fn (string $w) => $w !== ''
+                && ! in_array($w, self::STOPWORDS, true)
+                && (mb_strlen($w) > 1 || ctype_digit($w)),
         );
 
         return array_slice(array_values(array_unique($words)), 0, 6);
     }
 
-    /** @return list<string> le mot et ses synonymes (table search_synonyms, dans les deux sens) */
+    /**
+     * Pluriel français réduit au singulier pour la comparaison (« couches » → couche,
+     * « cheveux » → cheveu). La forme obtenue est un préfixe du mot : le LIKE trouve donc
+     * toujours le mot saisi, et en plus son singulier. Mots courts (≤ 4 lettres) et
+     * finales en « ss » inchangés (« gras », « très », « express »).
+     */
+    public static function stem(string $word): string
+    {
+        if (mb_strlen($word) < 5 || str_ends_with($word, 'ss')) {
+            return $word;
+        }
+
+        return (str_ends_with($word, 's') || str_ends_with($word, 'x')) ? mb_substr($word, 0, -1) : $word;
+    }
+
+    /** @return list<string> le mot et ses synonymes (table search_synonyms, dans les deux sens, pluriels compris) */
     private function withSynonyms(string $term): array
     {
         $alternatives = [$term];
         foreach ($this->synonymGroups() as $group) {
-            if (in_array($term, $group, true)) {
+            if (in_array(self::stem($term), array_map(fn (string $w) => self::stem($w), $group), true)) {
                 $alternatives = array_merge($alternatives, $group);
             }
         }
@@ -168,13 +197,17 @@ class SearchService
         return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
     }
 
-    /** Expression SQL : colonne en minuscules et sans accents, selon le moteur. */
+    /**
+     * Expression SQL : colonne en minuscules, sans accents ni apostrophes, selon le moteur
+     * (« L'Oréal » → loreal, trouvé par « loreal » comme par « l'oréal »).
+     */
     private function normalized(string $column): string
     {
         return match (DB::connection()->getDriverName()) {
-            'pgsql' => sprintf("TRANSLATE(LOWER(COALESCE(%s, '')), '%s', '%s')", $column, self::ACCENTS_FROM, self::ACCENTS_TO),
+            // TRANSLATE supprime les caractères de la source sans équivalent dans la cible : ' et ’.
+            'pgsql' => sprintf("TRANSLATE(LOWER(COALESCE(%s, '')), '%s''’', '%s')", $column, self::ACCENTS_FROM, self::ACCENTS_TO),
             // MySQL : LIKE suit la collation (utf8mb4_unicode_ci), déjà insensible aux accents.
-            'mysql', 'mariadb' => sprintf("LOWER(COALESCE(%s, ''))", $column),
+            'mysql', 'mariadb' => sprintf("REPLACE(REPLACE(LOWER(COALESCE(%s, '')), '''', ''), '’', '')", $column),
             'sqlite' => $this->sqliteNormalized($column),
             default => sprintf("LOWER(COALESCE(%s, ''))", $column),
         };
@@ -191,7 +224,7 @@ class SearchService
         $pdo = DB::connection()->getPdo();
         $key = spl_object_id($pdo);
         if (! isset(self::$sqliteFunctionRegistered[$key])) {
-            $fn = fn ($value) => $value === null ? '' : self::normalizeText((string) $value);
+            $fn = fn ($value) => $value === null ? '' : str_replace(["'", '’'], '', self::normalizeText((string) $value));
             method_exists($pdo, 'createFunction')
                 ? $pdo->createFunction('sharky_normalize', $fn, 1)
                 : $pdo->sqliteCreateFunction('sharky_normalize', $fn, 1);

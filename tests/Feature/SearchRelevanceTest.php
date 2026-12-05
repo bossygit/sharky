@@ -40,6 +40,7 @@ class SearchRelevanceTest extends TestCase
         $this->product('E. Guigal Côtes du Rhône Rouge', '2020-GUIGAL-CDR', $rouges);
         $this->product('Miraval Rosé', '2023-MIRAVAL', $roses);
         $this->product("Graham's 10 Year Old Tawny Port", 'NV-GRAHAMS-10', null);
+        $this->product("Château d'Esclans Whispering Angel", 'ROSE-WA-2023', $roses, brand: "Château d'Esclans");
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -56,6 +57,11 @@ class SearchRelevanceTest extends TestCase
         yield 'référence partielle minuscule' => ['guigal-cdr', 'E. Guigal Côtes du Rhône Rouge'];
         yield 'région de la fiche' => ['bordeaux', 'Château Margaux Grand Vin'];
         yield 'cépage de la fiche' => ['merlot', 'Château Margaux Grand Vin'];
+        yield 'pluriel + accent' => ['chateaux margaux', 'Château Margaux Grand Vin'];
+        yield 'pluriel' => ['whispering angels', "Château d'Esclans Whispering Angel"];
+        yield 'marque sans apostrophe' => ['chateau desclans', "Château d'Esclans Whispering Angel"];
+        yield 'apostrophe typographique' => ['château d’esclans', "Château d'Esclans Whispering Angel"];
+        yield 'trait d\'union dans la requête' => ['cotes-du-rhone', 'E. Guigal Côtes du Rhône Rouge'];
     }
 
     #[DataProvider('cases')]
@@ -79,6 +85,22 @@ class SearchRelevanceTest extends TestCase
     {
         $this->assertCount(0, app(SearchService::class)->search('%'));
         $this->assertCount(0, app(SearchService::class)->search('_'));
+    }
+
+    public function test_plural_reduction_keeps_short_words_and_double_s(): void
+    {
+        $this->assertSame('chateau', SearchService::stem('chateaux'));
+        $this->assertSame('riesling', SearchService::stem('rieslings'));
+        $this->assertSame('gras', SearchService::stem('gras'));
+        $this->assertSame('doux', SearchService::stem('doux'));
+        $this->assertSame('express', SearchService::stem('express'));
+    }
+
+    public function test_synonyms_match_plural_forms(): void
+    {
+        SearchSynonym::create(['term' => 'porto', 'synonyms' => ['port']]);
+
+        $this->assertContains("Graham's 10 Year Old Tawny Port", app(SearchService::class)->search('portos')->pluck('title')->all());
     }
 
     public function test_title_matches_rank_before_description_matches(): void

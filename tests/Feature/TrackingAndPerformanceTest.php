@@ -7,6 +7,10 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Behavior\Domain\Models\BehaviorEvent;
 use App\Modules\Behavior\Domain\Models\VisitorSession;
+use App\Modules\Catalog\Domain\Models\Brand;
+use App\Modules\Catalog\Domain\Models\Category;
+use App\Modules\Catalog\Domain\Models\Product;
+use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Commerce\Domain\Models\CommerceSetting;
 use App\Modules\Commerce\Domain\Models\Order;
 use App\Modules\Demand\Domain\Models\DemandCluster;
@@ -126,6 +130,27 @@ class TrackingAndPerformanceTest extends TestCase
 
         CommerceSetting::setValue('shipping_fee_minor', 0);
         $this->assertSame(0, CommerceSetting::shippingFeeMinor());
+    }
+
+    public function test_product_grids_preload_variant_images_without_lazy_loading(): void
+    {
+        // Produits sans image propre : la vignette retombe sur l'image de la variante par
+        // défaut (Product::primaryImage). Sans préchargement, une requête par produit (N+1),
+        // signalée ici par preventLazyLoading (actif hors production).
+        $category = Category::create(['name' => 'Champagnes', 'slug' => 'champagnes']);
+        $brand = Brand::create(['name' => 'Ruinart', 'slug' => 'ruinart']);
+        foreach (['Ruinart Blanc de Blancs', 'Ruinart Rosé'] as $title) {
+            $product = Product::create([
+                'origin' => 'backoffice', 'canonical_path' => '/produits/'.str($title)->slug(), 'slug' => str($title)->slug(),
+                'title' => $title, 'brand_id' => $brand->id, 'status' => 'published', 'published_at' => now(), 'featured' => true,
+            ]);
+            $product->categories()->attach($category->id);
+            Variant::create(['product_id' => $product->id, 'sku' => str($title)->slug()->upper(), 'price_minor' => 45000, 'currency_code' => 'XAF', 'is_default' => true, 'status' => 'active']);
+        }
+
+        foreach (['/', '/vins', '/vins?categorie=champagnes', '/vins/champagnes', '/product/champagnes', '/brand/ruinart', '/produits/ruinart-rose', '/recherche?q=ruinart'] as $url) {
+            $this->get($url)->assertOk();
+        }
     }
 
     private function seedClusters(int $count, int $offset = 0): void

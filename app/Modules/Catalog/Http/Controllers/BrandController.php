@@ -16,7 +16,7 @@ class BrandController extends Controller
 
         $products = $brand->products()
             ->where('status', 'published')
-            ->with(['brand', 'variants', 'images'])
+            ->with(['brand', 'variants.images', 'images'])
             ->orderByDesc('published_at')
             ->paginate(24);
 
