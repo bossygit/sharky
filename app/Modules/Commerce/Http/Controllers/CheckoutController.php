@@ -22,8 +22,23 @@ class CheckoutController extends Controller
         private PaymentManager $payments,
     ) {}
 
+    /** Commandes par WhatsApp activées : le formulaire de commande du site n'est pas proposé. */
+    private function whatsAppOnly(): ?RedirectResponse
+    {
+        if (! config('commerce.whatsapp.enabled')) {
+            return null;
+        }
+
+        return redirect()->route('cart.show')
+            ->with('error', 'Les commandes se passent sur WhatsApp : utilisez le bouton « Commander sur WhatsApp ».');
+    }
+
     public function show(): View|RedirectResponse
     {
+        if ($redirect = $this->whatsAppOnly()) {
+            return $redirect;
+        }
+
         if ($this->cart->isEmpty()) {
             return redirect()->route('cart.show')->with('error', 'Votre panier est vide.');
         }
@@ -39,6 +54,10 @@ class CheckoutController extends Controller
 
     public function sendOtp(Request $request): RedirectResponse
     {
+        if ($redirect = $this->whatsAppOnly()) {
+            return $redirect;
+        }
+
         $data = $request->validate(['email' => ['required', 'email']]);
         $this->otp->send($data['email']);
 
@@ -47,6 +66,10 @@ class CheckoutController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if ($redirect = $this->whatsAppOnly()) {
+            return $redirect;
+        }
+
         if ($this->cart->isEmpty()) {
             return redirect()->route('cart.show')->with('error', 'Panier vide.');
         }

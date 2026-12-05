@@ -49,7 +49,15 @@
             <p>Sous-total : <strong>{{ number_format($subtotal, 0, ',', ' ') }} XAF</strong></p>
             <p>Livraison (Brazzaville) : <strong>{{ number_format($shipping, 0, ',', ' ') }} XAF</strong></p>
             <p style="font-size:1.25rem;">Total : <strong>{{ number_format($total, 0, ',', ' ') }} XAF</strong></p>
-            <a href="{{ route('checkout.show') }}" style="display:inline-block; margin-top:1rem; padding:.75rem 1.25rem; background:var(--c-primary); color:#fff; border-radius:8px;">Passer commande</a>
+            @if (config('commerce.whatsapp.enabled'))
+                <form method="POST" action="{{ route('whatsapp.order.cart') }}" style="margin-top:1rem;">
+                    @csrf
+                    <button type="submit" class="btn-whatsapp btn-whatsapp-lg">Commander sur WhatsApp</button>
+                </form>
+                <p class="muted" style="margin-top:.5rem;">Vous convenez avec nous de la livraison et du paiement (à la livraison ou par Mobile Money) sur WhatsApp. Rien n'est payé sur le site.</p>
+            @else
+                <a href="{{ route('checkout.show') }}" style="display:inline-block; margin-top:1rem; padding:.75rem 1.25rem; background:var(--c-primary); color:#fff; border-radius:8px;">Passer commande</a>
+            @endif
         </div>
     @endif
 </section>

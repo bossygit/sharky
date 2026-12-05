@@ -99,6 +99,10 @@
         .product-meta .price-block { font-size: 1.75rem; color: var(--c-primary); font-weight: 700; margin: 1rem 0; }
         .badge { display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .8rem; background: #ecfdf5; color: var(--c-success); }
         .badge.out { background: #fef2f2; color: var(--c-danger); }
+        /* Commande par WhatsApp : vert foncé (contraste 5,3:1 avec le blanc). */
+        .btn-whatsapp { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; padding: .65rem 1.25rem; background: #0f7b4d; color: #fff; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+        .btn-whatsapp:hover { background: #0b6440; color: #fff; }
+        .btn-whatsapp-lg { padding: .9rem 1.5rem; font-size: 1.05rem; }
         .product-features { margin-top: 2rem; }
         .product-features ul { margin: .5rem 0 0; padding-left: 1.25rem; }
         .product-features li { margin: .35rem 0; }

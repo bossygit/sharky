@@ -110,6 +110,12 @@
                         <button type="submit" style="padding:.65rem 1.25rem; background:var(--c-primary); color:#fff; border:0; border-radius:8px; cursor:pointer;">
                             Ajouter au panier
                         </button>
+                        @if (config('commerce.whatsapp.enabled'))
+                            {{-- Même formulaire (produit et quantité) : la commande part sur WhatsApp. --}}
+                            <button type="submit" formaction="{{ route('whatsapp.order.product') }}" class="btn-whatsapp">
+                                Commander sur WhatsApp
+                            </button>
+                        @endif
                     </form>
                 @endif
             @endif

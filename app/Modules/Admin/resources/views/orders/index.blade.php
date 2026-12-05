@@ -21,16 +21,16 @@
             <tbody>
             @foreach ($orders as $order)
                 <tr>
-                    <td><code>{{ $order->order_number }}</code></td>
+                    <td><code>{{ $order->order_number }}</code>@if ($order->isWhatsApp())<br><span class="badge" style="background:#e7f6ee; color:#0f7b4d;">WhatsApp</span>@endif</td>
                     @can('view-customer-data')
-                        <td>{{ $order->customer_name }}<br><span class="muted">{{ $order->customer_email }}</span></td>
+                        <td>{{ $order->customer_name ?? '—' }}<br><span class="muted">{{ $order->customer_email ?? $order->customer_phone ?? ($order->isWhatsApp() ? 'coordonnées à compléter' : '') }}</span></td>
                     @else
                         {{-- Analyste : données personnelles masquées --}}
                         <td>{{ $order->maskedCustomerName() }}<br><span class="muted">{{ $order->maskedCustomerEmail() }}</span></td>
                     @endcan
                     <td>{{ $order->formattedTotal() }}</td>
                     <td><span class="badge">{{ $order->status }}</span></td>
-                    <td>{{ $order->payment_method }}</td>
+                    <td>{{ $order->paymentMethodLabel() }}</td>
                     <td>{{ $order->placed_at?->format('d/m/Y H:i') }}</td>
                     <td>@can('view-customer-data')<a href="{{ route('admin.orders.show', $order) }}">Voir</a>@endcan</td>
                 </tr>

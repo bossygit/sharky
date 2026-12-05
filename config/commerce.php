@@ -10,12 +10,25 @@ return [
         'fee_minor' => (int) env('COMMERCE_SHIPPING_FEE', 1500),
     ],
 
+    // Commandes par WhatsApp, sans paiement sur le site. Activé : boutons « Commander sur
+    // WhatsApp » (fiche produit et panier), et formulaire de commande du site désactivé.
+    // Numéro au format international, chiffres seuls (wa.me).
+    'whatsapp' => [
+        'enabled' => (bool) env('COMMERCE_WHATSAPP_ORDERS', true),
+        'number' => env('COMMERCE_WHATSAPP_NUMBER', '242064781414'),
+    ],
+
     'otp' => [
         'ttl_minutes' => 10,
         'length' => 6,
     ],
 
     'payments' => [
+        // Mode de paiement des commandes WhatsApp : convenu dans la conversation (espèces ou
+        // Mobile Money), confirmé à la main dans l'admin. Pas de fournisseur de paiement associé.
+        'whatsapp' => [
+            'label' => 'À convenir sur WhatsApp',
+        ],
         'cash_on_delivery' => [
             'enabled' => true,
             'label' => 'Paiement à la livraison',

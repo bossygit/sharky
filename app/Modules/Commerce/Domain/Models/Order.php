@@ -20,10 +20,12 @@ use Illuminate\Support\Str;
  * @property string $uuid
  * @property string $order_number
  * @property int|null $user_id
- * @property string $customer_email
- * @property string $customer_name
- * @property string $customer_phone
- * @property string $delivery_address_text
+ * @property string|null $customer_email
+ * @property string|null $customer_name
+ * @property string|null $customer_phone
+ * @property string|null $delivery_address_text
+ * @property string $channel
+ * @property Carbon|null $whatsapp_opened_at
  * @property string $delivery_city
  * @property string $status
  * @property string $payment_method
@@ -42,6 +44,13 @@ use Illuminate\Support\Str;
  */
 class Order extends Model
 {
+    public const CHANNEL_SITE = 'site';
+
+    /** Commande enregistrée sur le site puis envoyée par le client sur WhatsApp. */
+    public const CHANNEL_WHATSAPP = 'whatsapp';
+
+    public const PAYMENT_METHOD_WHATSAPP = 'whatsapp';
+
     protected $fillable = [
         'uuid',
         'order_number',
@@ -54,6 +63,7 @@ class Order extends Model
         'status',
         'payment_method',
         'payment_status',
+        'channel',
         'subtotal_minor',
         'shipping_minor',
         'total_minor',
@@ -73,6 +83,7 @@ class Order extends Model
             'paid_at' => 'datetime',
             'stock_reserved_at' => 'datetime',
             'stock_released_at' => 'datetime',
+            'whatsapp_opened_at' => 'datetime',
         ];
     }
 
@@ -132,6 +143,19 @@ class Order extends Model
         return mb_substr($local, 0, 1).'***@'.$domain;
     }
 
+    public function isWhatsApp(): bool
+    {
+        return $this->channel === self::CHANNEL_WHATSAPP;
+    }
+
+    /** Libellé du mode de paiement pour le client et l'admin (le code brut sinon). */
+    public function paymentMethodLabel(): string
+    {
+        $label = config('commerce.payments.'.$this->payment_method.'.label');
+
+        return is_string($label) && $label !== '' ? $label : (string) $this->payment_method;
+    }
+
     public function isPaid(): bool
     {
         return $this->payment_status === 'paid';
@@ -175,6 +199,10 @@ class Order extends Model
             throw new InvalidOrderTransition('Une commande ne passe « Payée » qu\'après confirmation du paiement.');
         }
 
+        if ($target !== OrderStatus::Cancelled) {
+            $this->reserveStockOnConfirmation();
+        }
+
         $fromStatus = (string) $this->status;
         $this->status = $target->value;
         $this->save();
@@ -199,6 +227,10 @@ class Order extends Model
         }
         if ($this->payment_status === PaymentStatus::Refunded->value) {
             throw new InvalidOrderTransition('Paiement déjà remboursé : il ne peut pas être de nouveau marqué payé.');
+        }
+
+        if ($this->status !== OrderStatus::Cancelled->value) {
+            $this->reserveStockOnConfirmation();
         }
 
         $fromStatus = (string) $this->status;
@@ -261,6 +293,42 @@ class Order extends Model
         $this->payment_status = $target->value;
         $this->save();
         $this->recordHistory($source, $actorId, $note, fromPaymentStatus: $from);
+    }
+
+    /**
+     * Commande WhatsApp : le stock n'est pas décompté quand le client prépare sa commande (il peut
+     * ne jamais l'envoyer), mais quand la boutique la confirme (premier statut au-delà de « en
+     * attente », ou paiement confirmé). Sans effet pour les commandes du site, déjà réservées à la
+     * commande, et une seule fois. À appeler dans la transaction qui verrouille la commande.
+     *
+     * @throws InvalidOrderTransition si le stock ne suffit plus
+     */
+    private function reserveStockOnConfirmation(): void
+    {
+        if (! $this->isWhatsApp() || $this->stock_reserved_at !== null) {
+            return;
+        }
+
+        foreach ($this->items()->whereNotNull('variant_id')->get() as $item) {
+            $variant = Variant::query()->whereKey($item->variant_id)->lockForUpdate()->first();
+            if ($variant === null || $variant->stock === null) {
+                continue;
+            }
+            $reserved = Variant::query()
+                ->whereKey($variant->id)
+                ->where('stock', '>=', (int) $item->quantity)
+                ->decrement('stock', (int) $item->quantity);
+            if ($reserved === 0) {
+                throw new InvalidOrderTransition(sprintf(
+                    'Stock insuffisant pour « %s » : %d disponible(s), %d commandé(s). Ajustez le stock ou annulez la commande.',
+                    $item->title,
+                    max(0, (int) $variant->stock),
+                    (int) $item->quantity,
+                ));
+            }
+        }
+
+        $this->stock_reserved_at = now();
     }
 
     /** Restitue une seule fois le stock réservé à la commande (annulation). */

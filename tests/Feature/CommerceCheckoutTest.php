@@ -19,6 +19,14 @@ class CommerceCheckoutTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Formulaire de commande du site : remplacé en production par la commande WhatsApp, mais
+        // conservé (et donc testé) pour le jour où le paiement sur le site sera ouvert.
+        config(['commerce.whatsapp.enabled' => false]);
+    }
+
     public function test_full_checkout_with_cod_creates_order(): void
     {
         Mail::fake();
