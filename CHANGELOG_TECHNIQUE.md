@@ -746,3 +746,14 @@ Sélection : GA4, fiches produits les plus vues sur 90 jours (pages `/index.php/
 - **Vichy Deo Homme 50ml** (#494, 4ᵉ fiche la plus vue sur 30 jours) : tâche #6, 5 brouillons en 8 s, 5 sources (Boticinal, Pharma360, E.Leclerc, Beautyshop, Amazon).
   - Contenu fidèle : anti-transpirant 48 h, peaux sensibles, roll-on 50 ml.
   - À corriger pendant la relecture : `meta_description` contient « Prix : 9 675 FCFA », car la PR #14 n'est pas encore en production. `meta_title` fait 66 caractères. La confiance SEO est de 0,10.
+
+### PR #14 en production (2026-12-05, 16 h 15)
+- Fusionnée avec votre accord. Déploiement : sauvegarde de 4,6 Mo (8 conservées), « Nothing to migrate », « Deploy OK », site en 200.
+- **Essai à blanc avec le code déployé** (transaction annulée) : le prompt ne contient plus de prix.
+
+| Produit | Temps | Textes SEO |
+|---|---|---|
+| Vichy Deo Homme (9 675 FCFA au catalogue) | 4,5 s | sans prix ; `meta_title` > 60 caractères |
+| Vagigel (2 880 FCFA au catalogue) | 2,8 s | sans prix, aucun avertissement |
+
+- **Correction** : j'avais écrit que 4 brouillons SEO sur 5 contenaient le prix. Le nouveau contrôle, passé en lecture seule sur les brouillons existants, en trouve **6 sur 6** : `meta_description` partout, plus `meta_title` pour Vagigel. Ces brouillons datent d'avant la PR : leurs avertissements ne le mentionnent pas, et il faut retirer le prix à la main ou les régénérer.
