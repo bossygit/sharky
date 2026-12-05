@@ -13,6 +13,10 @@ use RuntimeException;
 
 class NvidiaClient implements LLMClient
 {
+    private const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1';
+
+    private const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
+
     public function complete(LLMRequest $request): LLMResponse
     {
         $apiKey = config('enrichment.llm.nvidia.api_key');
@@ -22,7 +26,7 @@ class NvidiaClient implements LLMClient
         }
 
         $payload = [
-            'model' => config('enrichment.llm.nvidia.model', 'google/gemma-4-31b-it'),
+            'model' => (string) config('enrichment.llm.nvidia.model') ?: self::DEFAULT_MODEL,
             'messages' => $request->messages,
             'temperature' => $request->temperature ?? 0.2,
         ];
@@ -39,13 +43,23 @@ class NvidiaClient implements LLMClient
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
-        $baseUrl = rtrim((string) config('enrichment.llm.nvidia.base_url', 'https://integrate.api.nvidia.com/v1'), '/').'/';
+        // Raisonnement des modèles qui le proposent : envoyé seulement s'il est configuré
+        // (true/false, 1/0, on/off), car d'autres modèles du catalogue refusent ce paramètre.
+        $setting = config('enrichment.llm.nvidia.enable_thinking');
+        $thinking = $setting === null || $setting === ''
+            ? null
+            : filter_var($setting, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+        if ($thinking !== null) {
+            $payload['chat_template_kwargs'] = ['enable_thinking' => $thinking];
+        }
+
+        $baseUrl = rtrim((string) config('enrichment.llm.nvidia.base_url') ?: self::DEFAULT_BASE_URL, '/').'/';
 
         $response = Http::baseUrl($baseUrl)
             ->withToken($apiKey)
             ->timeout((int) config('enrichment.llm.nvidia.timeout', 60))
             ->retry(
-                (int) config('enrichment.llm.deepseek.max_retries', 5),
+                max(1, (int) config('enrichment.llm.nvidia.max_retries', 5)),
                 fn (int $attempt) => (int) min(30000, (100 * (2 ** ($attempt - 1))) + random_int(0, 1000)),
                 fn (\Throwable $e) => $this->shouldRetry($e),
             )
@@ -55,7 +69,11 @@ class NvidiaClient implements LLMClient
         $content = $response->json('choices.0.message.content');
 
         if (! is_string($content) || $content === '') {
-            throw new RuntimeException('Réponse NVIDIA vide.');
+            // Cas observé avec un modèle à raisonnement : la limite de jetons atteinte pendant la
+            // réflexion, sans réponse.
+            throw new RuntimeException($response->json('choices.0.finish_reason') === 'length'
+                ? 'Réponse NVIDIA vide : limite de jetons atteinte pendant le raisonnement (NVIDIA_ENABLE_THINKING=false ou plus de jetons).'
+                : 'Réponse NVIDIA vide.');
         }
 
         return new LLMResponse(
