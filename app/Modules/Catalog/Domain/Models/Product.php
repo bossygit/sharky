@@ -4,16 +4,52 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Domain\Models;
 
+use App\Modules\Catalog\Domain\Casts\SanitizedHtml;
+use App\Modules\Enrichment\Domain\Models\EnrichmentDraft;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Scout\Searchable;
 
+/**
+ * @property int $id
+ * @property string $uuid
+ * @property int|null $legacy_drupal_id
+ * @property string $origin
+ * @property string $canonical_path
+ * @property string $slug
+ * @property string $langcode
+ * @property int|null $brand_id
+ * @property string $title
+ * @property string|null $short_description_html
+ * @property string|null $description_html
+ * @property array<int|string, mixed>|null $features
+ * @property array<string, mixed>|null $specifications
+ * @property array<int|string, mixed>|null $faqs
+ * @property string|null $meta_title
+ * @property string|null $meta_description
+ * @property string $status
+ * @property Carbon|null $published_at
+ * @property int|null $created_by_user_id
+ * @property bool $featured
+ * @property bool $search_index_dirty
+ * @property string $ai_enrichment_status
+ * @property string|null $ai_confidence
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read Brand|null $brand
+ * @property-read Collection<int, Category> $categories
+ * @property-read Collection<int, Variant> $variants
+ * @property-read Collection<int, Media> $images
+ */
 class Product extends Model
 {
     use HasFactory, Searchable, SoftDeletes;
@@ -48,6 +84,8 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'short_description_html' => SanitizedHtml::class,
+            'description_html' => SanitizedHtml::class,
             'features' => 'array',
             'specifications' => 'array',
             'faqs' => 'array',
@@ -69,24 +107,28 @@ class Product extends Model
 
     // ─── Relations ───────────────────────────────────────────────────────────
 
+    /** @return BelongsTo<Brand, $this> */
     public function brand(): BelongsTo
     {
         return $this->belongsTo(Brand::class);
     }
 
+    /** @return BelongsToMany<Category, $this> */
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class, 'product_categories');
     }
 
+    /** @return HasMany<Variant, $this> */
     public function variants(): HasMany
     {
         return $this->hasMany(Variant::class);
     }
 
+    /** @return HasMany<EnrichmentDraft, $this> */
     public function enrichmentDrafts(): HasMany
     {
-        return $this->hasMany(\App\Modules\Enrichment\Domain\Models\EnrichmentDraft::class);
+        return $this->hasMany(EnrichmentDraft::class);
     }
 
     public function defaultVariant(): HasMany
@@ -94,6 +136,7 @@ class Product extends Model
         return $this->variants()->where('is_default', true);
     }
 
+    /** @return BelongsToMany<Media, $this> */
     public function images(): BelongsToMany
     {
         return $this->belongsToMany(Media::class, 'product_media')
@@ -174,13 +217,17 @@ class Product extends Model
      */
     public static function generateUniqueNewSlug(string $title): string
     {
-        $base = Str::slug($title);
+        $base = Str::slug($title) ?: 'produit';
         $slug = $base;
         $n = 2;
+        // DATA-01 : on inclut les produits supprimés (soft delete), dont le canonical_path
+        // reste réservé par la contrainte d'unicité.
         while (
-            self::query()
-                ->where('origin', '<>', 'drupal_migration')
-                ->where('slug', $slug)
+            self::withTrashed()
+                ->where(function (Builder $q) use ($slug) {
+                    $q->where(fn (Builder $q) => $q->where('origin', '<>', 'drupal_migration')->where('slug', $slug))
+                        ->orWhere('canonical_path', '/produits/'.$slug);
+                })
                 ->exists()
         ) {
             $slug = $base.'-'.$n;

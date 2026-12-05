@@ -15,7 +15,7 @@ class HomeController extends Controller
     {
         $featured = Product::published()
             ->where('featured', true)
-            ->with(['brand', 'variants', 'images'])
+            ->with(['brand', 'variants.images', 'images'])
             ->latest('published_at')
             ->limit(8)
             ->get();
@@ -31,7 +31,7 @@ class HomeController extends Controller
         // Filtrage en mémoire — le catalogue reste volontairement petit et la note
         // vit dans le JSON `specifications`, pas dans une colonne indexée.
         $sommelier = Product::published()
-            ->with(['brand', 'variants', 'images'])
+            ->with(['brand', 'variants.images', 'images'])
             ->get()
             ->filter(fn (Product $p) => (int) (($p->specifications ?? [])['note'] ?? 0) >= 92)
             ->sortByDesc(fn (Product $p) => (int) (($p->specifications ?? [])['note'] ?? 0))

@@ -8,7 +8,7 @@ Service web Laravel + base PostgreSQL, déployés depuis la branche `feat/nasand
 - **Service** : `srv-dbc89k1srm7s73fvlevg` — Docker, plan gratuit, région Virginie
 - **Base** : base `nasande_vins` dans l'instance `epsv-db`, rôle dédié `nasande_user`
 - **Branche déployée** : `feat/nasande-vins`
-- **Admin** : `admin@nasande-vins.cg` (mot de passe généré, communiqué hors dépôt)
+- **Admin** : adresse et mot de passe communiqués hors dépôt (ne jamais les écrire ici : le dépôt est public)
 
 > Le plan gratuit met le service en veille après inactivité (premier chargement ~30 s)
 > et la base gratuite `epsv-db` **expire le 13 novembre 2026**. Pour une boutique en
@@ -115,7 +115,7 @@ Pour créer un autre admin ou réinitialiser un mot de passe :
 
 ```bash
 php artisan vins:admin autre@exemple.cg --name="Prénom Nom"
-php artisan vins:admin admin@nasande-vins.cg --force   # nouveau mot de passe généré
+php artisan vins:admin <email-admin> --force   # nouveau mot de passe généré
 ```
 
 Sur Render, exécuter ces commandes via le Shell du dashboard (SSH nécessite d'ajouter

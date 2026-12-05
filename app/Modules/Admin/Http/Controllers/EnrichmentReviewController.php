@@ -7,6 +7,7 @@ namespace App\Modules\Admin\Http\Controllers;
 use App\Modules\Catalog\Domain\Models\Product;
 use App\Modules\Enrichment\Application\ApplyEnrichmentService;
 use App\Modules\Enrichment\Domain\Models\EnrichmentDraft;
+use App\Modules\Enrichment\Domain\Models\EnrichmentJob;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class EnrichmentReviewController extends Controller
         $stats = [
             'awaiting_review' => Product::where('ai_enrichment_status', 'review')->count(),
             'approved' => Product::where('ai_enrichment_status', 'approved')->count(),
-            'failed_jobs' => \App\Modules\Enrichment\Domain\Models\EnrichmentJob::where('status', 'failed')->count(),
+            'failed_jobs' => EnrichmentJob::where('status', 'failed')->count(),
         ];
 
         return view('admin::enrichment.index', compact('products', 'stats'));
@@ -40,7 +41,7 @@ class EnrichmentReviewController extends Controller
             ->orderBy('field')
             ->get();
 
-        $job = \App\Modules\Enrichment\Domain\Models\EnrichmentJob::query()
+        $job = EnrichmentJob::query()
             ->where('product_id', $product->id)
             ->latest('id')
             ->first();

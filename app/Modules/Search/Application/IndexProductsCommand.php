@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Search\Application;
 
 use App\Modules\Catalog\Domain\Models\Product;
-use App\Modules\Search\Domain\Models\SearchSynonym;
 use Illuminate\Console\Command;
 use Meilisearch\Client;
 

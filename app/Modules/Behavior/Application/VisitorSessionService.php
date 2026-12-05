@@ -4,56 +4,114 @@ declare(strict_types=1);
 
 namespace App\Modules\Behavior\Application;
 
-use App\Modules\Behavior\Domain\Models\BehaviorEvent;
 use App\Modules\Behavior\Domain\Models\VisitorSession;
-use App\Modules\Observability\Application\DomainEventRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class VisitorSessionService
 {
-    private const COOKIE = 'nasande_sid';
-
     public function __construct(private Request $request) {}
 
+    private function cookieName(): string
+    {
+        return (string) config('behavior.visitor_cookie.name', 'nasande_sid');
+    }
+
+    /**
+     * Identifiant visiteur de la requête, sans accès base (TRK-02) : cookie existant valide,
+     * sinon nouvel UUID dont le cookie est mis en file pour la réponse. Un seul identifiant
+     * par requête, même si plusieurs composants l'appellent.
+     */
+    public function identify(): string
+    {
+        $known = $this->request->attributes->get('visitor_id');
+        if (is_string($known)) {
+            return $known;
+        }
+
+        $cookie = $this->request->cookie($this->cookieName());
+        if (is_string($cookie) && Str::isUuid($cookie)) {
+            $id = $cookie;
+        } else {
+            $id = (string) Str::uuid();
+            $this->queueCookie($id);
+        }
+
+        $this->request->attributes->set('visitor_id', $id);
+
+        return $id;
+    }
+
+    /** Session visiteur persistée (créée si besoin, « vue » mise à jour au plus toutes les 5 min). */
     public function resolve(): VisitorSession
     {
-        $id = $this->request->cookie(self::COOKIE);
-        if ($id && Str::isUuid($id)) {
-            $session = VisitorSession::find($id);
-            if ($session) {
+        $id = $this->identify();
+
+        $session = VisitorSession::find($id);
+        if ($session) {
+            $userId = Auth::id();
+            if ($session->last_seen_at === null || $session->last_seen_at->lt(now()->subMinutes(5)) || ($userId && $session->user_id !== $userId)) {
                 $session->last_seen_at = now();
-                if ($userId = Auth::id()) {
+                if ($userId) {
                     $session->user_id = $userId;
                 }
                 $session->save();
-
-                return $session;
             }
+
+            return $session;
         }
 
-        $session = VisitorSession::create([
-            'id' => (string) Str::uuid(),
+        // createOrFirst : deux requêtes simultanées d'un nouveau visiteur ne créent qu'une ligne.
+        return VisitorSession::query()->createOrFirst(['id' => $id], [
             'user_id' => Auth::id(),
             'ip_hash' => $this->hashIp($this->request->ip()),
             'user_agent_hash' => hash('sha256', (string) $this->request->userAgent()),
             'locale' => app()->getLocale(),
-            'country' => 'CG',
+            // TRK-02 : pays seulement s'il est réellement détecté ; marché cible séparé.
+            'country' => $this->detectedCountry(),
+            'market' => (string) config('behavior.market', 'CG'),
             'device' => $this->detectDevice(),
             'flags' => ['bot' => $this->isBot()],
             'started_at' => now(),
             'last_seen_at' => now(),
         ]);
+    }
 
-        cookie()->queue(cookie(self::COOKIE, $session->id, 60 * 24 * 30, '/', null, false, true, false, 'Lax'));
+    private function queueCookie(string $id): void
+    {
+        // SEC-07 : Secure en HTTPS (ou forcé par SESSION_SECURE_COOKIE), HttpOnly, SameSite=Lax.
+        // Le cookie n'est pas chiffré (exclu dans bootstrap/app.php) : c'est un UUID aléatoire
+        // sans privilège, et il doit rester lisible par le beacon (groupe de routes « api »).
+        cookie()->queue(cookie(
+            name: $this->cookieName(),
+            value: $id,
+            minutes: 60 * 24 * (int) config('behavior.visitor_cookie.lifetime_days', 30),
+            path: '/',
+            domain: null,
+            secure: (bool) (config('session.secure') ?? $this->request->isSecure()),
+            httpOnly: true,
+            raw: false,
+            sameSite: 'lax',
+        ));
+    }
 
-        return $session;
+    /** Code pays ISO fourni par un CDN de confiance (config behavior.geo.country_header), sinon null. */
+    private function detectedCountry(): ?string
+    {
+        $header = (string) config('behavior.geo.country_header', '');
+        if ($header === '') {
+            return null;
+        }
+
+        $value = strtoupper(trim((string) $this->request->header($header, '')));
+
+        return preg_match('/^[A-Z]{2}$/', $value) === 1 && ! in_array($value, ['XX', 'T1'], true) ? $value : null;
     }
 
     public function currentId(): ?string
     {
-        $id = $this->request->cookie(self::COOKIE);
+        $id = $this->request->cookie($this->cookieName());
 
         return ($id && Str::isUuid($id)) ? $id : null;
     }

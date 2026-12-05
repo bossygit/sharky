@@ -1,0 +1,147 @@
+name: CI
+
+# Intégration continue de Sharky : s'exécute sur toutes les branches et pull requests.
+# Le déploiement reste dans deploy.yml (inchangé).
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Version PHP des serveurs de production (Planethoster ea-php83, image php:8.3-apache).
+  PHP_VERSION: '8.3'
+  PHP_EXTENSIONS: mbstring, intl, gd, exif, bcmath, pdo_sqlite, pdo_mysql, pdo_pgsql
+  APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+
+jobs:
+  quality:
+    name: Formatage (Pint) + analyse statique (Larastan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - name: Installation des dépendances
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Formatage (bloquant)
+        run: ./vendor/bin/pint --test
+
+      - name: Analyse statique — Larastan niveau 5 (bloquant)
+        run: ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+  tests:
+    name: Tests (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, mysql, pgsql]
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: sharky_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sharky
+          POSTGRES_PASSWORD: sharky
+          POSTGRES_DB: sharky_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U sharky"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - name: Installation des dépendances
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      # Un .env (sans secret) évite les avertissements « .env introuvable » de l'exécuteur de tests.
+      - name: Fichier d'environnement
+        run: cp .env.example .env
+
+      - name: Base de données de test
+        run: |
+          case "${{ matrix.database }}" in
+            mysql)
+              { echo "DB_CONNECTION=mysql"; echo "DB_HOST=127.0.0.1"; echo "DB_PORT=3306";
+                echo "DB_DATABASE=sharky_test"; echo "DB_USERNAME=root"; echo "DB_PASSWORD=root"; } >> "$GITHUB_ENV" ;;
+            pgsql)
+              { echo "DB_CONNECTION=pgsql"; echo "DB_HOST=127.0.0.1"; echo "DB_PORT=5432";
+                echo "DB_DATABASE=sharky_test"; echo "DB_USERNAME=sharky"; echo "DB_PASSWORD=sharky"; } >> "$GITHUB_ENV" ;;
+            *)
+              echo "DB_CONNECTION=sqlite" >> "$GITHUB_ENV" ;;
+          esac
+
+      # phpunit.xml impose SQLite en mémoire, sauf si DB_CONNECTION est déjà défini (cas mysql/pgsql).
+      - name: Tests automatisés
+        run: php artisan test
+
+      - name: Réversibilité des migrations (migrate puis migrate:refresh)
+        if: matrix.database != 'sqlite'
+        run: |
+          php artisan migrate --force --no-interaction
+          php artisan migrate:refresh --force --no-interaction
+
+  frontend:
+    name: Build frontend (Vite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
+  security:
+    name: Audit des dépendances
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+      - run: composer audit --locked --no-interaction
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm audit --omit=dev --audit-level=high

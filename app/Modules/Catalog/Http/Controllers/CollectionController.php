@@ -26,7 +26,7 @@ class CollectionController extends Controller
         $sort = (string) $request->query('tri', 'selection');
         $sort = in_array($sort, ['selection', 'prix-asc', 'prix-desc', 'nouveautes'], true) ? $sort : 'selection';
 
-        $query = Product::published()->with(['brand', 'variants', 'images']);
+        $query = Product::published()->with(['brand', 'variants.images', 'images']);
 
         if ($activeCategory) {
             $query->whereHas('categories', fn ($q) => $q->where('categories.id', $activeCategory->id));

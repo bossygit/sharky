@@ -107,6 +107,31 @@ class CartService
         ]);
     }
 
+    /**
+     * Met à jour prix, titre et SKU des lignes du panier à partir des variantes courantes.
+     *
+     * @param  iterable<Variant>  $variants
+     */
+    public function refreshFromVariants(iterable $variants): void
+    {
+        $items = $this->items();
+        foreach ($variants as $variant) {
+            if (! isset($items[$variant->id])) {
+                continue;
+            }
+            $items[$variant->id]['price_minor'] = (int) $variant->price_minor;
+            $items[$variant->id]['sku'] = (string) $variant->sku;
+            if ($variant->product) {
+                $items[$variant->id]['title'] = (string) $variant->product->title;
+            }
+        }
+
+        $this->session->put(self::SESSION_KEY, [
+            'items' => $items,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+    }
+
     public function clear(): void
     {
         $this->session->forget(self::SESSION_KEY);

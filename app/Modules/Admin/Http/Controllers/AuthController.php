@@ -16,7 +16,7 @@ class AuthController extends Controller
 {
     public function showLogin(): View|RedirectResponse
     {
-        if (Auth::check() && Auth::user()?->isAdmin()) {
+        if (Auth::check() && Auth::user()?->hasBackOfficeAccess()) {
             return redirect()->route('admin.dashboard');
         }
 
@@ -38,7 +38,7 @@ class AuthController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
-        if (! $user->isAdmin()) {
+        if (! $user->hasBackOfficeAccess()) {
             Auth::logout();
             throw ValidationException::withMessages([
                 'email' => 'Ce compte n\'a pas accès à l\'administration.',

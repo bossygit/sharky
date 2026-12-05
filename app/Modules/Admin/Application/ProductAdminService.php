@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Admin\Application;
 
-use App\Models\User;
-use App\Modules\Catalog\Domain\Models\Brand;
-use App\Modules\Catalog\Domain\Models\Category;
+use App\Modules\Catalog\Application\ImageUploadProcessor;
+use App\Modules\Catalog\Application\OrphanMediaCleaner;
 use App\Modules\Catalog\Domain\Models\Media;
 use App\Modules\Catalog\Domain\Models\Product;
 use App\Modules\Catalog\Domain\Models\Variant;
@@ -16,6 +15,11 @@ use Illuminate\Support\Str;
 
 class ProductAdminService
 {
+    public function __construct(
+        private ImageUploadProcessor $images,
+        private OrphanMediaCleaner $orphans,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -91,7 +95,10 @@ class ProductAdminService
                     'sku' => $data['sku'] ?? $variant->sku,
                     'title' => $data['variant_title'] ?? $variant->title,
                     'price_minor' => (int) ($data['price_minor'] ?? $variant->price_minor),
-                    'stock' => array_key_exists('stock', $data) ? (int) $data['stock'] : $variant->stock,
+                    // DATA-02 : champ vidé = stock non suivi (NULL), comme à la création — pas 0 (rupture).
+                    'stock' => array_key_exists('stock', $data)
+                        ? ($data['stock'] === null ? null : (int) $data['stock'])
+                        : $variant->stock,
                 ]);
             }
 
@@ -119,16 +126,16 @@ class ProductAdminService
 
     public function attachImage(Product $product, UploadedFile $file, int $position = 0): Media
     {
-        $this->assertImage($file);
-
-        $filename = Str::uuid().'.'.$file->guessExtension();
-        $path = $file->storeAs('products/backoffice', $filename, 'public');
+        // SEC-06 : type réel, taille, dimensions, ré-encodage et nom serveur.
+        $stored = $this->images->store($file, 'products/backoffice', 'public');
 
         $media = Media::create([
             'disk' => 'public',
-            'path' => $path,
-            'mime_type' => $file->getMimeType(),
-            'bytes' => $file->getSize(),
+            'path' => $stored['path'],
+            'mime_type' => $stored['mime_type'],
+            'bytes' => $stored['bytes'],
+            'width' => $stored['width'],
+            'height' => $stored['height'],
             'alt_text' => $product->title,
             'is_available' => true,
         ]);
@@ -150,6 +157,10 @@ class ProductAdminService
         $product->images()->detach($media->id);
         $product->search_index_dirty = true;
         $product->save();
+
+        // Fichier orphelin : supprimé s'il a été uploadé depuis le back-office et
+        // que plus aucun produit ni variante ne le référence.
+        $this->orphans->deleteIfOrphan($media);
     }
 
     /**
@@ -183,16 +194,5 @@ class ProductAdminService
         }
 
         return $specs === [] ? null : $specs;
-    }
-
-    private function assertImage(UploadedFile $file): void
-    {
-        $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-        if (! in_array($file->getMimeType(), $allowed, true)) {
-            throw new \InvalidArgumentException('Format d\'image non supporté.');
-        }
-        if ($file->getSize() > 5 * 1024 * 1024) {
-            throw new \InvalidArgumentException('Image trop volumineuse (max 5 Mo).');
-        }
     }
 }

@@ -8,10 +8,12 @@
             <h1 style="margin:0;">Demande non satisfaite</h1>
             <p class="muted">Recherches sans résultat clusterisées (n-gram + Jaccard)</p>
         </div>
-        <form method="POST" action="{{ route('admin.demand.refresh') }}">
-            @csrf
-            <button class="btn btn-primary" type="submit">Recalculer</button>
-        </form>
+        @can('manage-demand')
+            <form method="POST" action="{{ route('admin.demand.refresh') }}">
+                @csrf
+                <button class="btn btn-primary" type="submit">Recalculer</button>
+            </form>
+        @endcan
     </div>
 
     <div class="grid" style="margin-bottom:1.5rem;">
