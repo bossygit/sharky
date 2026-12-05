@@ -757,3 +757,18 @@ Sélection : GA4, fiches produits les plus vues sur 90 jours (pages `/index.php/
 | Vagigel (2 880 FCFA au catalogue) | 2,8 s | sans prix, aucun avertissement |
 
 - **Correction** : j'avais écrit que 4 brouillons SEO sur 5 contenaient le prix. Le nouveau contrôle, passé en lecture seule sur les brouillons existants, en trouve **6 sur 6** : `meta_description` partout, plus `meta_title` pour Vagigel. Ces brouillons datent d'avant la PR : leurs avertissements ne le mentionnent pas, et il faut retirer le prix à la main ou les régénérer.
+
+### Régénération des 6 brouillons sans prix (2026-12-05)
+- Vérification préalable : les 30 brouillons étaient tous « en attente » (aucun modifié ni approuvé). Un seul compte admin (#1).
+- **Rejet** des anciens brouillons par `ApplyEnrichmentService::rejectAll()`, le même code que le bouton « Rejeter ». Relecteur : #1. Note : « Régénéré sans prix dans les textes (PR #14), à la demande de l'administrateur, par Claude Code ».
+- **Relance** des tâches #7 à #12 : 4 à 7 s chacune, 0 échec, 30 nouveaux brouillons en attente, **aucun prix** détecté.
+- Avertissements restants, à corriger pendant la relecture :
+
+| Produit | Point |
+|---|---|
+| Vagigel | aucun |
+| Rogé Cavaillès | `meta_title` 70 car., `meta_description` 173 car. ; contient `&amp;` au lieu de « & » (champ texte brut) |
+| Karité SINA | `meta_description` 167 car. ; nombre de points clés hors 3 à 7 |
+| Mega Penis | `meta_title` 68 car. ; promesses d'efficacité toujours présentes (« développement du pénis ») |
+| Ellya Intima | nombre de points clés hors 3 à 7 |
+| Vichy Deo Homme | `meta_title` 62 car. |
