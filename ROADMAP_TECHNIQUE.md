@@ -1,6 +1,6 @@
 # Feuille de route technique — Sharky
 
-> État au 2026-12-05, après les lots 0 à 4 de l'audit et leur report sur `main` (PR #5 et #6 en production, PR #7 ouverte). Les identifiants (SEC-…, PAY-…) renvoient à `AUDIT_TECHNIQUE.md`, et le détail des corrections se trouve dans `CHANGELOG_TECHNIQUE.md`.
+> État au 2026-12-05, après les lots 0 à 4 de l'audit et leur report sur `main` (PR #5, #6 et #7 en production). Les identifiants (SEC-…, PAY-…) renvoient à `AUDIT_TECHNIQUE.md`, et le détail des corrections se trouve dans `CHANGELOG_TECHNIQUE.md`.
 >
 > Effort indicatif : **S** (moins d'un jour), **M** (2 à 5 jours), **L** (plus d'une semaine).
 
@@ -10,7 +10,7 @@
 
 | # | Action | Responsable | Pourquoi |
 |---|---|---|---|
-| 1 | ~~PR #2, #3, #5 et #6~~ ✅ **En production** (04/12 et 05/12, migrations exécutées, site vérifié). **Reste : fusionner la PR #7** (pipeline sécurisé). Sa fusion déclenche le premier déploiement avec sauvegarde. | Vous | Sauvegarde de la base avant chaque migration, échecs visibles. |
+| 1 | ~~PR #2, #3, #5, #6 et #7~~ ✅ **En production** (04/12 et 05/12). Migrations exécutées, site vérifié, premier déploiement avec sauvegarde réussi (dump de 4,6 Mo). | — | — |
 | 2 | **Ne pas pousser le `main` local** (commit `22093d7`, « checkout without OTP ») | Vous | Il réintroduit la faille critique SEC-01 sur la prod. S'il contient des éléments utiles (contacts, pages légales), les reprendre dans une branche **sans** le retrait de l'OTP. |
 | 3 | Revoir les **comptes du personnel** et leur rôle après déploiement (`admin:create-user --role=…`) | Vous | Les comptes `catalog-editor` perdent l'accès aux commandes et aux paramètres. |
 | 4 | Définir **`TRUSTED_PROXIES`** : vide sur Planethoster, `*` sur Render | Vous | Sans cette variable, l'IP client est mal lue derrière un proxy, ou falsifiable sans proxy. |
@@ -18,7 +18,7 @@
 | 6 | Valider les **durées de conservation** des données comportementales et le **consentement GA4** | Métier et juridique | Ensuite seulement, planifier `behavior:prune --force`. |
 | 7 | Saisir les **synonymes locaux** dans l'admin. nasande.cg : maybeline → maybelline, et les fautes fréquentes visibles dans les recherches sans résultat (admin → Demande). Vins : porto → port, champ → champagne, cliquot → clicquot. Termes usuels en lingala ou kituba. | Métier | Effet immédiat sur la recherche SQL : il n'y a pas de tolérance aux fautes de frappe sans Meilisearch. Après la PR #6, lancer `php artisan search:evaluate` sur le serveur (lecture seule). |
 | 8 | Décider de l'**hébergement de Nasande Vins** | Vous | La base Render gratuite a expiré (13/11) et le service ne répond plus. |
-| 9 | Scripts de debug : ✅ supprimés du dépôt (PR #4, PR #5). Leurs copies sur le serveur seront supprimées par le post-déploiement de la PR #7 (`rsync` sans `--delete`). `out/` (87 Mo) : décision en attente. | Vous | `fix_status.php` passe tous les produits en « publié ». |
+| 9 | Scripts de debug : ✅ supprimés du dépôt (PR #4, PR #5). Leurs copies sur le serveur ont été supprimées par le post-déploiement de la PR #7 (05/12). `out/` (87 Mo) : décision en attente. | Vous | `fix_status.php` passe tous les produits en « publié ». |
 | 10 | ✅ Branche `audit/sharky-hardening` publiée : **PR #4** vers `feat/nasande-vins`. La fusion déclenche un déploiement Render. | Vous | Lots 0 à 4 : 230 tests, CI multi-bases. |
 
 ## P1 — Court terme (prochain mois)
@@ -26,7 +26,7 @@
 | # | Chantier | Effort | Dépend de |
 |---|---|---|---|
 | 1 | **Reporter les lots sur `main`**. Lot 2 : ✅ en production (PR #5). Lot 3 et fin du lot 1 : ✅ en production (PR #6). `catalog:audit-html` était déjà sur `main` (PR #3) ; le correctif `env()` de `migrate:from-drupal` (lot 4) est dans la PR #6. En sens inverse, reporter sur la vitrine vins la gestion des pluriels et des apostrophes de la recherche (PR #6). | S | PR #6 |
-| 2 | ~~Sécuriser `deploy.yml`~~ ✅ **PR #7** : sauvegarde avant migration, plus de `\|\| true`, tests MySQL, vérification du site, verrou de déploiement. Restent : activer l'approbation manuelle si souhaité (réglages GitHub), Larastan sur `main`. | S | — |
+| 2 | ~~Sécuriser `deploy.yml`~~ ✅ **PR #7, en production** : sauvegarde avant migration, plus de `\|\| true`, tests MySQL, vérification du site, verrou de déploiement. Restent : activer l'approbation manuelle si souhaité (réglages GitHub), Larastan sur `main`. | S | — |
 | 3 | **Adaptateurs API opérateurs** (`MtnMomoApiProvider`, `AirtelMoneyApiProvider`) implémentant `PaymentProvider` : `initiate` (request-to-pay), `parseWebhook` selon le contrat officiel, et un job de **réconciliation** (`fetchStatus`) pour les paiements sans callback. Les parcours USSD restent disponibles. | L | P0-5 |
 | 4 | **CSP sans `unsafe-inline`** pour les scripts (nonces). Déplacer les scripts inline (GA4, galerie, suggestions) dans des fichiers ou leur attribuer un nonce. | M | — |
 | 5 | **2FA (TOTP)** pour le back-office, prévue dans `ARCHITECTURE.md` | M | — |

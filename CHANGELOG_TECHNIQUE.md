@@ -533,3 +533,18 @@ Conditions de mutualisé : MySQL 9.6 avec GTID actifs, utilisateur sans privilè
 
 ### CI de la PR
 Verte : 233 tests sous SQLite et MySQL 8.0, sans warning ; `migrate:refresh` OK ; build et audit OK.
+
+### Premier déploiement avec ce pipeline (2026-12-05, 10 h 53)
+
+PR #7 fusionnée avec votre accord. Toutes les étapes ont réussi :
+
+| Étape | Résultat |
+|---|---|
+| PHP utilisé sur le serveur | 8.3.37 (`bash -l` charge bien le PATH du compte) |
+| Sauvegarde | `nasande-20261205T105320Z-9e8500f.sql.gz`, **4,6 Mo**, vérifiée ; instantané transactionnel accepté, sans repli ni avertissement |
+| Post-déploiement | caches reconstruits, `storage:link` sauté (lien présent), « Nothing to migrate », `search:health` OK (moteur `database`, 741 produits publiés), `queue:restart`, scripts de debug supprimés, « Deploy OK » |
+| Vérification | `/up`, `/` et `/recherche?q=savon` en 200 |
+
+- Plus aucune erreur masquée dans le journal : ni `scout:import --force`, ni avertissement `storage:link`.
+- Le build Vite fourni par la CI n'a aucun effet visible : le site public et l'admin n'utilisent pas Vite (styles intégrés). Seul `public/js/nasande-track.js` est servi (200).
+- Seule annotation : GitHub signale que `actions/checkout@v4` et `actions/download-artifact@v4` ciblent Node 20, déprécié. Sans effet aujourd'hui ; passer aux versions suivantes à l'occasion.
