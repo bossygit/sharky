@@ -772,3 +772,20 @@ Sélection : GA4, fiches produits les plus vues sur 90 jours (pages `/index.php/
 | Mega Penis | `meta_title` 68 car. ; promesses d'efficacité toujours présentes (« développement du pénis ») |
 | Ellya Intima | nombre de points clés hors 3 à 7 |
 | Vichy Deo Homme | `meta_title` 62 car. |
+
+### Corrections des brouillons (2026-12-05)
+- Corrections appliquées par `ApplyEnrichmentService::updateDraft()`, le même code que le bouton « Modifier » de l'admin (relecteur #1), dans une transaction.
+  - Les 11 brouillons corrigés passent au statut « edited » ; les autres restent « pending ».
+  - **Rien n'est approuvé** : 0 fiche publiée modifiée.
+- Vérification avant écriture, en local, avec le validateur de `main`, puis après écriture en production : **aucun avertissement** sur les 6 fiches.
+
+| Produit | Corrigé | Résultat |
+|---|---|---|
+| Vagigel | rien à corriger | — |
+| Rogé Cavaillès | `meta_title`, `meta_description` | 59 et 143 car. ; « & » au lieu de `&amp;` |
+| Karité SINA | `features`, `meta_description` | 6 points clés (« Naturel » et « Non raffiné » fusionnés, doublon retiré) ; 143 car. |
+| Mega Penis | les 5 champs, réécrits | seulement les faits des sources : marque RUF, crème de massage au fenugrec, 75 ml, mode d'application, odeur. Promesses d'efficacité retirées (taille, « performance sexuelle »). |
+| Ellya Intima | `features` | 7 points clés (« Sans SLS ni parabène ») |
+| Vichy Deo Homme | `meta_title` | 60 car. |
+
+- Limite connue : la ligne « Avertissements » de la page de relecture vient de la génération (`enrichment_jobs.error`). Elle n'est pas recalculée après une modification et affiche donc encore les anciens avertissements.
