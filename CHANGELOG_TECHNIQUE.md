@@ -809,3 +809,37 @@ Sélection : GA4, fiches produits les plus vues sur 90 jours (pages `/index.php/
 - Fusionnée avec votre accord. Déploiement : sauvegarde de 4,6 Mo (10 conservées, le maximum), « Nothing to migrate », « Deploy OK », site en 200.
 - **Vérification des pages publiques** : sur les 6 fiches enrichies, le nombre de points clés et de questions affichés correspond aux données (4 à 7 points clés, 2 à 4 questions), dans le bon ordre (description, points clés, puis FAQ sous l'article).
 - Une fiche non enrichie (Neutrogena Pureté Pamplemousse) reste inchangée : aucun des deux blocs.
+
+---
+
+## Parcours d'achat : état des lieux (2026-12-05)
+
+Lecture seule : code de `main`, base de production, journaux Apache, GA4.
+
+### Constat principal : personne n'a jamais pu commander
+- Base de production :
+  - **0 commande** depuis le lancement ;
+  - **0 code OTP demandé** : aucune suppression automatique n'existe, et chaque demande laisse une ligne ;
+  - 0 compte client.
+- Journaux Apache, novembre et décembre :
+  - 38 `GET /checkout` et 20 `POST /panier/ajouter` ;
+  - **0 `POST /checkout/otp`** et **0 `POST /checkout`**.
+- GA4, 90 jours, sur le site Laravel (adresses exactes `/panier` et `/checkout`, de septembre à décembre) : 95 vues du panier, 28 de la page de commande (20 utilisateurs), 0 page de confirmation.
+
+### Cause, vérifiée dans un navigateur sur la vraie page rendue
+- Le bouton « Envoyer le code OTP » est un bouton d'envoi du formulaire de commande lui-même (`formaction`), **sans `formnovalidate`**.
+- Le navigateur valide donc tout le formulaire avant l'envoi et bloque sur les champs obligatoires vides, dont le **champ du code lui-même** (« Veuillez renseigner ce champ »). Le code est demandé avant d'avoir été envoyé.
+- Même en contournant ce blocage, `sendOtp()` redirige avec `back()` sans `withInput()` : tout ce que le client a saisi est effacé.
+
+### Autres points relevés
+- **Mise en forme** : le site ne charge aucune feuille de style au-delà du `<style>` du gabarit (pas de `@vite`). Le formulaire n'a aucun style de champ : libellés et champs s'enchaînent sur la même ligne. 49 % des sessions viennent d'un mobile.
+- **Paiement mobile** : les instructions sont manuelles (USSD), et la confirmation se fait à la main dans l'admin.
+  - Airtel : code marchand **non configuré**, la page affiche « NASANDE » à la place.
+  - MTN : aucun numéro marchand affiché.
+  - Webhooks non configurés (sans effet tant que la confirmation reste manuelle).
+- **Notifications** :
+  - le client reçoit seulement l'email du code et l'email de confirmation ;
+  - **la boutique n'est pas prévenue d'une nouvelle commande** (aucun envoi vers l'admin) ;
+  - rien n'est envoyé au client quand le statut change.
+- **Email** : envoi SMTP depuis nasande.cg, **jamais exercé en production** (0 envoi). À tester avant d'en dépendre.
+- **Mesure** : GA4 ne reçoit que des `page_view`, aucun événement d'e-commerce.
