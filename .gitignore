@@ -16,3 +16,6 @@ Thumbs.db
 
 # Build artifacts (Vite)
 /public/build/
+
+# Cache local de PHPUnit (QUAL-03)
+.phpunit.result.cache
