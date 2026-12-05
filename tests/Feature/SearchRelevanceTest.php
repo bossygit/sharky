@@ -40,6 +40,7 @@ class SearchRelevanceTest extends TestCase
         $this->product('E. Guigal Côtes du Rhône Rouge', '2020-GUIGAL-CDR', $rouges);
         $this->product('Miraval Rosé', '2023-MIRAVAL', $roses);
         $this->product("Graham's 10 Year Old Tawny Port", 'NV-GRAHAMS-10', null);
+        $this->product('Veuve Clicquot Yellow Label', 'NV-VEUVE-CLICQUOT', $champagnes, brand: 'Veuve Clicquot');
 
         // Catalogue nasande.cg (parapharmacie, beauté, bébé) : titres réels de la boutique.
         $biberons = Category::create(['name' => 'Sucette Tétine et Biberon', 'slug' => 'sucette-tetine-et-biberon']);
@@ -50,6 +51,7 @@ class SearchRelevanceTest extends TestCase
         $this->product('Avent Goupillon', 'AVENT-GOUPILLON', $biberons);
         $this->product('Minoxidil Cooper 2%', 'MINOX-2', null);
         $this->product('Minoxidil Cooper 5%', 'MINOX-5', null);
+        $this->product('Maybelline Superstay Primer', 'MAYB-SUPERSTAY', null, brand: 'Maybelline');
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -75,6 +77,10 @@ class SearchRelevanceTest extends TestCase
         yield 'pluriel' => ['couches', 'Pampers Couche 4 age'];
         yield 'pluriel d\'une catégorie' => ['biberons', 'Avent Goupillon'];
         yield 'trait d\'union dans la requête' => ['apres-rasage', 'Château Rouge Baume Après Rasage 50ml'];
+
+        // Fautes de frappe couvertes par un synonyme (migration 2026_12_05_000100)
+        yield 'faute de frappe sur une marque' => ['maybeline', 'Maybelline Superstay Primer'];
+        yield 'faute de frappe sur une maison' => ['veuve cliquot', 'Veuve Clicquot Yellow Label'];
     }
 
     #[DataProvider('cases')]
