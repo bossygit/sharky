@@ -8,22 +8,41 @@
     $status = $order->statusEnum();
     $paymentStatus = $order->paymentStatusEnum();
     $requiresTransactionId = in_array($order->payment_method, ['airtel_money', 'mtn_momo'], true);
+    $customerContact = implode(' · ', array_filter([$order->customer_email, $order->customer_phone]));
 @endphp
 
 @section('content')
     <div class="actions" style="justify-content:space-between;">
-        <h1 style="margin:0;">Commande {{ $order->order_number }}</h1>
+        <h1 style="margin:0;">Commande {{ $order->order_number }}@if ($order->isWhatsApp()) <span class="badge" style="background:#e7f6ee; color:#0f7b4d; vertical-align:middle;">WhatsApp</span>@endif</h1>
         <a class="btn" href="{{ route('admin.orders.index') }}">← Retour</a>
     </div>
 
     <div class="grid" style="margin:1rem 0;">
-        <div class="card"><div class="stat" style="font-size:1.1rem;">{{ $order->customer_name }}</div><div class="muted">{{ $order->customer_email }} · {{ $order->customer_phone }}</div></div>
-        <div class="card"><div class="stat" style="font-size:1.1rem;">{{ $order->formattedTotal() }}</div><div class="muted">{{ $order->payment_method }} · paiement {{ $paymentStatus?->label() ?? $order->payment_status }}</div></div>
+        <div class="card"><div class="stat" style="font-size:1.1rem;">{{ $order->customer_name ?? 'Client WhatsApp' }}</div><div class="muted">{{ $customerContact !== '' ? $customerContact : 'Coordonnées à compléter (voir la conversation WhatsApp)' }}</div></div>
+        <div class="card"><div class="stat" style="font-size:1.1rem;">{{ $order->formattedTotal() }}</div><div class="muted">{{ $order->paymentMethodLabel() }} · paiement {{ $paymentStatus?->label() ?? $order->payment_status }}</div></div>
         <div class="card"><div class="stat" style="font-size:1.1rem;">{{ $status?->label() ?? $order->status }}</div><div class="muted">Statut commande</div></div>
     </div>
 
     <div class="card">
-        <p><strong>Adresse :</strong> {{ $order->delivery_address_text }}, {{ $order->delivery_city }}</p>
+        @if ($order->isWhatsApp())
+            <p>
+                <strong>Commande WhatsApp</strong> préparée sur le site le {{ $order->placed_at?->format('d/m/Y à H:i') }} —
+                @if ($order->whatsapp_opened_at)
+                    le client a ouvert WhatsApp le {{ $order->whatsapp_opened_at->format('d/m/Y à H:i') }} : cherchez le message « Commande {{ $order->order_number }} ».
+                @else
+                    <span style="color:#b45309;">le client n'a pas encore ouvert WhatsApp</span> (commande peut-être abandonnée).
+                @endif
+            </p>
+            <p class="muted">
+                Stock :
+                @if ($order->stock_reserved_at)
+                    décompté le {{ $order->stock_reserved_at->format('d/m/Y à H:i') }}{{ $order->stock_released_at ? ', restitué le '.$order->stock_released_at->format('d/m/Y à H:i') : '' }}.
+                @else
+                    pas encore décompté. Il le sera quand vous confirmerez la commande (nouveau statut ou paiement confirmé).
+                @endif
+            </p>
+        @endif
+        <p><strong>Adresse :</strong> {{ $order->delivery_address_text ?? 'à compléter' }}, {{ $order->delivery_city }}</p>
         @if ($order->customer_notes)<p><strong>Notes :</strong> {{ $order->customer_notes }}</p>@endif
         <h3>Articles</h3>
         <table>
@@ -68,6 +87,9 @@
                     @if ($requiresTransactionId)
                         Paiement Mobile Money par USSD : vérifiez la réception sur le compte marchand, puis saisissez
                         l'identifiant de transaction opérateur (obligatoire, utilisable une seule fois).
+                    @elseif ($order->isWhatsApp())
+                        Commande WhatsApp : saisissez le montant encaissé (espèces ou Mobile Money ; identifiant de
+                        transaction ou référence de reçu facultatifs).
                     @else
                         Paiement à la livraison : saisissez le montant encaissé (référence de reçu facultative).
                     @endif
@@ -87,6 +109,24 @@
     </div>
 
     @can('manage-orders')
+        @if ($order->isWhatsApp())
+            <div class="card">
+                <h3>Coordonnées du client</h3>
+                <p class="muted">Reprenez-les de la conversation WhatsApp, pour la livraison et l'historique.</p>
+                <form method="POST" action="{{ route('admin.orders.customer', $order) }}">
+                    @csrf
+                    <label for="customer_name">Nom</label>
+                    <input id="customer_name" name="customer_name" maxlength="255" value="{{ old('customer_name', $order->customer_name) }}">
+                    <label for="customer_phone">Téléphone</label>
+                    <input id="customer_phone" name="customer_phone" maxlength="32" value="{{ old('customer_phone', $order->customer_phone) }}">
+                    <label for="delivery_address_text">Quartier et adresse de livraison</label>
+                    <textarea id="delivery_address_text" name="delivery_address_text" maxlength="2000">{{ old('delivery_address_text', $order->delivery_address_text) }}</textarea>
+                    <label for="customer_email">Email (facultatif)</label>
+                    <input id="customer_email" name="customer_email" type="email" maxlength="255" value="{{ old('customer_email', $order->customer_email) }}">
+                    <button class="btn btn-primary" type="submit">Enregistrer les coordonnées</button>
+                </form>
+            </div>
+        @endif
         <div class="card">
             <h3>Mettre à jour le statut</h3>
             <form method="POST" action="{{ route('admin.orders.status', $order) }}">

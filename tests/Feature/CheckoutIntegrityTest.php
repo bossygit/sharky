@@ -28,6 +28,9 @@ class CheckoutIntegrityTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+        // Formulaire de commande du site : remplacé en production par la commande WhatsApp, mais
+        // conservé (et donc testé) pour le jour où le paiement sur le site sera ouvert.
+        config(['commerce.whatsapp.enabled' => false]);
     }
 
     public function test_stock_is_reserved_when_the_order_is_placed(): void

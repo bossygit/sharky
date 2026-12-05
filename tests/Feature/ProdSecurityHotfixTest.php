@@ -26,6 +26,9 @@ class ProdSecurityHotfixTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+        // Formulaire de commande du site : remplacé en production par la commande WhatsApp, mais
+        // conservé (et donc testé) pour le jour où le paiement sur le site sera ouvert.
+        config(['commerce.whatsapp.enabled' => false]);
     }
 
     public function test_otp_is_locked_after_five_failed_attempts(): void

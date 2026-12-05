@@ -53,6 +53,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('orders', [OrderAdminController::class, 'index'])->middleware('can:view-orders')->name('orders.index');
         Route::get('orders/{order}', [OrderAdminController::class, 'show'])->middleware('can:view-customer-data')->name('orders.show');
         Route::post('orders/{order}/status', [OrderAdminController::class, 'updateStatus'])->middleware('can:manage-orders')->name('orders.status');
+        Route::post('orders/{order}/customer', [OrderAdminController::class, 'updateCustomer'])->middleware('can:manage-orders')->name('orders.customer');
         Route::post('orders/{order}/payment/confirm', [OrderAdminController::class, 'confirmPayment'])->middleware('can:manage-orders')->name('orders.payment.confirm');
 
         Route::middleware('can:manage-commerce-settings')->group(function () {

@@ -73,6 +73,33 @@ class OrderAdminController extends Controller
         return back()->with('success', 'Statut commande mis à jour.');
     }
 
+    /** Coordonnées d'une commande WhatsApp, reprises de la conversation par la boutique. */
+    public function updateCustomer(Request $request, Order $order): RedirectResponse
+    {
+        abort_unless($order->isWhatsApp(), 404);
+
+        $data = $request->validate([
+            'customer_name' => ['nullable', 'string', 'max:255'],
+            'customer_phone' => ['nullable', 'string', 'max:32'],
+            'delivery_address_text' => ['nullable', 'string', 'max:2000'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+        ]);
+        $data = array_map(fn (?string $value) => $value !== null && trim($value) !== '' ? trim($value) : null, $data);
+
+        DB::transaction(function () use ($order, $data, $request) {
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $order->fill($data);
+            if (! $order->isDirty()) {
+                return;
+            }
+            $changed = array_keys($order->getDirty());
+            $order->save();
+            $order->recordHistory('admin', $request->user()?->id, 'Coordonnées client mises à jour ('.implode(', ', $changed).').');
+        });
+
+        return back()->with('success', 'Coordonnées du client enregistrées.');
+    }
+
     /** Confirmation manuelle d'un paiement, avec preuve (PAY-04, décision métier : ID transaction obligatoire). */
     public function confirmPayment(Request $request, Order $order, ManualPaymentConfirmation $confirmation): RedirectResponse
     {

@@ -102,6 +102,9 @@ class SecurityHardeningTest extends TestCase
     public function test_otp_flash_does_not_mention_mailpit(): void
     {
         Mail::fake();
+        // Formulaire de commande du site : remplacé en production par la commande WhatsApp, mais
+        // conservé (et donc testé) pour le jour où le paiement sur le site sera ouvert.
+        config(['commerce.whatsapp.enabled' => false]);
 
         $this->from('/checkout')
             ->post(route('checkout.otp'), ['email' => 'client@test.cg'])
