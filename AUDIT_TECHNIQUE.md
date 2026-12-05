@@ -584,6 +584,7 @@ Légende :
 - **PR #5** : lot 2 pour `main`, **fusionnée et déployée le 04/12** ;
 - **PR #6** : lot 3 et fin du lot 1 pour `main`, **fusionnée et déployée le 05/12** ;
 - **PR #7** : pipeline de déploiement sécurisé, **fusionnée et en service le 05/12** ;
+- **PR #8** : Larastan niveau 5 bloquant sur `main`, CI verte, à fusionner ;
 - **P1-x** : élément de `ROADMAP_TECHNIQUE.md`.
 
 | ID | Criticité | Branche vins | Branche `main` (prod) | Reste à faire |
@@ -607,13 +608,13 @@ Légende :
 | DATA-02 | Moyen | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
 | DATA-03 | Moyen | ✅ Index ajoutés (lots 2 et 3) | ✅ Index du commerce (PR #5) ; index de date (PR #6), en production | Variante par défaut unique, `CHECK` (P1-11) |
 | DATA-04 | Faible | ⏳ Ouvert | ⏳ Ouvert | P1-10 |
-| SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` | ✅ En production (PR #6) : **8/21 → 20/21** sur le catalogue réel (MySQL), pluriels et apostrophes en plus | Tolérance aux fautes (P2-1), synonymes (P0-7) |
+| SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` ; pluriels, apostrophes et traits d'union : 22/23 | ✅ En production (PR #6) : **8/21 → 20/21** sur le catalogue réel (MySQL), pluriels et apostrophes en plus | Tolérance aux fautes (P2-1), synonymes (P0-7) |
 | SRCH-02 | Moyen | ✅ Corrigé (lot 3) | ✅ En production (PR #6) | — |
 | TRK-01 | Élevé | ✅ Corrigé (lot 1) | ✅ En production (PR #6) | — |
 | TRK-02 | Moyen | ✅ Différé, marché et pays séparés, commande de purge | ✅ En production (PR #6) | Planifier la purge après P0-6 |
 | PERF-01 | Faible/Moyen | ✅ N+1 de la demande, bug d'urgence, paramètres mémorisés | ✅ En production (PR #6), plus le N+1 des grilles produits (propre à `main`) | — |
 | QUAL-01 | Élevé | ✅ 0 avis composer et npm | ✅ En production (PR #2) | — |
-| QUAL-02 | Moyen | ✅ `ci.yml` (Pint, Larastan, 3 bases, build, audit) | ✅ En service (PR #7) : tests SQLite et MySQL, migrations réversibles, build, audit, sauvegarde avant migration | Larastan sur `main` |
+| QUAL-02 | Moyen | ✅ `ci.yml` (Pint, Larastan, 3 bases, build, audit) | ✅ En service (PR #7) : tests SQLite et MySQL, migrations réversibles, build, audit, sauvegarde avant migration ; 🔄 Larastan bloquant : PR #8 | — |
 | QUAL-03 | Moyen | ✅ Scripts de debug supprimés, `.phpunit.result.cache` dé-versionné, README réécrit | ✅ Scripts supprimés (PR #5) ; `.phpunit.result.cache` (PR #6) ; copies serveur supprimées (PR #7, 05/12) | `out/` (87 Mo) : décision |
 | QUAL-04 | Moyen | 🟡 Tracking, recherche et webhooks journalisés | ✅ Journalisation (PR #6) ; `\|\| true` supprimés (PR #7) ; en production | Centralisation des erreurs (P1-9) |
 | ADM-01 | Moyen | ✅ Corrigé | ✅ En production (PR #2) | — |

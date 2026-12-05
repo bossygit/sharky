@@ -548,3 +548,34 @@ PR #7 fusionnée avec votre accord. Toutes les étapes ont réussi :
 - Plus aucune erreur masquée dans le journal : ni `scout:import --force`, ni avertissement `storage:link`.
 - Le build Vite fourni par la CI n'a aucun effet visible : le site public et l'admin n'utilisent pas Vite (styles intégrés). Seul `public/js/nasande-track.js` est servi (200).
 - Seule annotation : GitHub signale que `actions/checkout@v4` et `actions/download-artifact@v4` ciblent Node 20, déprécié. Sans effet aujourd'hui ; passer aux versions suivantes à l'occasion.
+
+---
+
+## Recherche de la vitrine vins : pluriels, apostrophes, traits d'union (2026-12-05)
+
+Branche `audit/sharky-hardening` (PR #4), commit `72de7f9`. Report du moteur livré sur `main` par la PR #6 : même fichier `SearchService`, aucune divergence entre les deux branches.
+
+- Pluriels réduits au singulier (« chateaux » → chateau, « rieslings » → riesling). Les mots de 4 lettres ou moins (« doux », « gras ») et les finales en « ss » ne changent pas. Les synonymes s'appliquent aussi au pluriel (« portos » trouve le synonyme « port »).
+- Apostrophes droite et typographique ignorées dans les colonnes, et séparatrices dans la requête : « chateau desclans » et « château d’esclans » trouvent Château d'Esclans.
+- Traits d'union séparateurs (« cotes-du-rhone »). Lettres isolées ignorées, chiffres conservés.
+- **Jeu de référence vins : 18 → 23 cas. Score SQL 17/18 → 22/23** (mesuré par `search:evaluate` sur le catalogue de démonstration). Avant le report, les 4 nouveaux cas de pluriel échouaient. Seul échec restant : « veuve cliquot », une faute de frappe (synonyme ou Meilisearch).
+- **Même N+1 que sur `main`** sur les grilles produits (accueil, `/vins`, catégories, marques, produits liés) : les images des variantes sont maintenant préchargées. Le nouveau test couvre 8 pages, et il échoue si on retire la correction.
+- 238 tests, Pint et Larastan OK.
+
+---
+
+## Larastan sur `main` — PR #8 (2026-12-05)
+
+Branche `ci/larastan`. ROADMAP P1-2, QUAL-02.
+
+- Larastan 3.16 (PHPStan 2.4) au niveau 5, en dépendance de développement. **Étape bloquante** de la CI : le déploiement n'a lieu que si elle passe.
+- 51 erreurs initiales sur `main` :
+  - **38** corrigées par le typage des modèles repris de la branche d'audit (`@property` alignés sur les casts, génériques des relations). S'y ajoutent des imports, et un test mort retiré dans `ImageVariantService` (`media.path` est `NOT NULL` en base).
+  - **2** réécritures sans changement de comportement :
+    - OTP : le nombre d'échecs est lu dans le retour de `RateLimiter::hit()` ;
+    - recherche admin : la connexion est obtenue par le modèle.
+  - **11** remarques de code défensif (Enrichment, Demand) gelées dans `phpstan-baseline.neon`, identique à celle de la branche d'audit.
+- Test OTP renforcé : il vérifie maintenant que les codes sont invalidés **dès le 5e échec**. Avant, une invalidation à la 6e tentative seulement passait aussi. Vérifié par mutation.
+- Aucune dépendance de production modifiée (`composer install --no-dev` sur le serveur), aucune migration.
+- CI de la PR verte : Larastan « No errors », 233 tests sous SQLite et MySQL.
+- **Non fusionnée** : ma commande de fusion a été refusée par le contrôle de permissions de l'outil. Fusion à faire par vous, ou à m'autoriser explicitement.

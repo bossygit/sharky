@@ -26,7 +26,7 @@
 | # | Chantier | Effort | Dépend de |
 |---|---|---|---|
 | 1 | **Reporter les lots sur `main`**. Lot 2 : ✅ en production (PR #5). Lot 3 et fin du lot 1 : ✅ en production (PR #6). `catalog:audit-html` était déjà sur `main` (PR #3) ; le correctif `env()` de `migrate:from-drupal` (lot 4) est dans la PR #6. En sens inverse, reporter sur la vitrine vins la gestion des pluriels et des apostrophes de la recherche (PR #6). | S | PR #6 |
-| 2 | ~~Sécuriser `deploy.yml`~~ ✅ **PR #7, en production** : sauvegarde avant migration, plus de `\|\| true`, tests MySQL, vérification du site, verrou de déploiement. Restent : activer l'approbation manuelle si souhaité (réglages GitHub), Larastan sur `main`. | S | — |
+| 2 | ~~Sécuriser `deploy.yml`~~ ✅ **PR #7, en production** : sauvegarde avant migration, plus de `\|\| true`, tests MySQL, vérification du site, verrou de déploiement. Larastan niveau 5 bloquant : **PR #8** (CI verte, à fusionner). Reste : activer l'approbation manuelle si souhaité (réglages GitHub). | S | — |
 | 3 | **Adaptateurs API opérateurs** (`MtnMomoApiProvider`, `AirtelMoneyApiProvider`) implémentant `PaymentProvider` : `initiate` (request-to-pay), `parseWebhook` selon le contrat officiel, et un job de **réconciliation** (`fetchStatus`) pour les paiements sans callback. Les parcours USSD restent disponibles. | L | P0-5 |
 | 4 | **CSP sans `unsafe-inline`** pour les scripts (nonces). Déplacer les scripts inline (GA4, galerie, suggestions) dans des fichiers ou leur attribuer un nonce. | M | — |
 | 5 | **2FA (TOTP)** pour le back-office, prévue dans `ARCHITECTURE.md` | M | — |
