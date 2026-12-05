@@ -7,6 +7,8 @@
     $images = $product->images->where('is_available', true);
     $title = trim(($product->meta_title ?: $product->title).' | '.config('app.name'));
     $metaDesc = $product->meta_description ?: \Illuminate\Support\Str::limit(strip_tags((string) $product->short_description_html ?: (string) $product->description_html), 160);
+    $features = $product->displayFeatures();
+    $faqs = $product->displayFaqs();
 @endphp
 
 @section('title', $title)
@@ -121,6 +123,18 @@
                 </section>
             @endif
 
+            {{-- Texte brut (enrichissement relu en admin) : toujours échappé. --}}
+            @if ($features !== [])
+                <section class="product-features" aria-labelledby="points-cles">
+                    <h2 id="points-cles">Points clés</h2>
+                    <ul>
+                        @foreach ($features as $feature)
+                            <li>{{ $feature }}</li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
             @if ($product->categories->isNotEmpty())
                 <p style="margin-top: 1.5rem; color: var(--c-muted); font-size: .9rem;">
                     Catégories :
@@ -131,6 +145,20 @@
             @endif
         </div>
     </article>
+
+    {{-- En bas de page, pleine largeur. Accordéon natif (<details>) : sans JavaScript, accessible au
+         clavier, et le texte replié reste lu par les moteurs de recherche. --}}
+    @if ($faqs !== [])
+        <section class="container product-faq" aria-labelledby="questions-frequentes">
+            <h2 id="questions-frequentes">Questions fréquentes</h2>
+            @foreach ($faqs as $faq)
+                <details>
+                    <summary>{{ $faq['q'] }}</summary>
+                    <p>{{ $faq['a'] }}</p>
+                </details>
+            @endforeach
+        </section>
+    @endif
 @endsection
 
 @push('jsonld')

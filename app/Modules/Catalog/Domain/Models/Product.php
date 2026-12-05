@@ -204,6 +204,48 @@ class Product extends Model
         return $price !== null ? Variant::formatXaf($price) : null;
     }
 
+    /**
+     * Points clés à afficher sur la fiche : textes non vides, dans l'ordre. Le champ peut contenir
+     * autre chose qu'une liste de textes (JSON invalide saisi dans l'admin, ancien import) : on
+     * ignore ce qui ne s'affiche pas proprement plutôt que de casser la page.
+     *
+     * @return list<string>
+     */
+    public function displayFeatures(): array
+    {
+        if (! is_array($this->features)) {
+            return [];
+        }
+
+        $features = array_map(fn ($feature) => is_string($feature) ? trim($feature) : '', $this->features);
+
+        return array_values(array_filter($features, fn (string $feature) => $feature !== ''));
+    }
+
+    /**
+     * Questions fréquentes à afficher : paires question/réponse complètes uniquement (format
+     * produit par l'enrichissement : [{"q": ..., "a": ...}]).
+     *
+     * @return list<array{q: string, a: string}>
+     */
+    public function displayFaqs(): array
+    {
+        if (! is_array($this->faqs)) {
+            return [];
+        }
+
+        $faqs = [];
+        foreach ($this->faqs as $item) {
+            $question = is_array($item) && is_string($item['q'] ?? null) ? trim($item['q']) : '';
+            $answer = is_array($item) && is_string($item['a'] ?? null) ? trim($item['a']) : '';
+            if ($question !== '' && $answer !== '') {
+                $faqs[] = ['q' => $question, 'a' => $answer];
+            }
+        }
+
+        return $faqs;
+    }
+
     public function publish(): void
     {
         $this->status = 'published';

@@ -99,6 +99,14 @@
         .product-meta .price-block { font-size: 1.75rem; color: var(--c-primary); font-weight: 700; margin: 1rem 0; }
         .badge { display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .8rem; background: #ecfdf5; color: var(--c-success); }
         .badge.out { background: #fef2f2; color: var(--c-danger); }
+        .product-features { margin-top: 2rem; }
+        .product-features ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+        .product-features li { margin: .35rem 0; }
+        .product-faq { padding-bottom: 2.5rem; }
+        .product-faq h2 { margin: 0 0 .75rem; }
+        .product-faq details { border: 1px solid var(--c-border); border-radius: var(--r-md); background: #fff; margin-bottom: .5rem; }
+        .product-faq summary { cursor: pointer; font-weight: 600; padding: .85rem 1rem; }
+        .product-faq details p { margin: 0; padding: 0 1rem 1rem; color: var(--c-text); }
         .breadcrumb { font-size: .85rem; color: var(--c-muted); padding: 1rem 0 0; }
         .breadcrumb ol { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem; }
         .breadcrumb li:not(:last-child)::after { content: " ›"; color: var(--c-muted); margin-left: .25rem; }
