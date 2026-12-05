@@ -485,3 +485,51 @@ Catalogue : les **719 fiches publiées** de nasande.cg, récupérées depuis les
 - Les visiteurs reçoivent un nouvel identifiant de tracking à leur prochaine visite, une seule fois : l'ancien cookie chiffré n'est pas un UUID.
 - Les images du back-office sont ré-encodées : un GIF animé devient une image PNG fixe.
 - Les variantes ne sont plus générées pour une image de plus de 6000 px de côté (pixel bomb). Les variantes déjà présentes sur le serveur ne sont pas touchées. Au moins une image Drupal fait 6378 px de large (`1256_P1.jpg`), et ses variantes existent déjà.
+
+### Mise en production (2026-12-05)
+
+- **PR #6 fusionnée à 10 h 33 et déployée** : « Deploy OK », migration `2026_12_04_000200_add_market_and_retention_indexes` exécutée en production (4 s).
+- **Contrôle de la prod**, avec un User-Agent de robot pour que les recherches de contrôle ne soient ni journalisées ni comptées :
+  - accueil, catégorie, marque, fiche produit Drupal, panier, sitemap, `robots.txt`, connexion admin et suggestions : 200 ;
+  - recherche : « loreal age perfect », « couches », « johnson's baby », « apres rasage », « deo vichy » et « creme solaire » trouvent le produit attendu ;
+  - cookie visiteur : `secure; httponly; samesite=lax`, valeur UUID en clair.
+- Restait dans le journal : `scout:import --force` en échec masqué. Traité par la PR #7.
+
+---
+
+## Pipeline de déploiement sécurisé — PR #7 (2026-12-05)
+
+Branche `ci/secure-deploy`. ROADMAP P1-2, QUAL-02, QUAL-04.
+
+### Avant le déploiement (aussi sur chaque PR)
+- Tests sous **SQLite et MySQL 8.0**, et aller-retour des migrations (`migrate:refresh`) sur MySQL.
+- `.env` sans secret dans la CI : les 233 « warnings » `.env introuvable` disparaissent.
+- Build Vite dans un job dédié, réutilisé par le déploiement.
+- Audit `composer` et `npm` signalé en rouge, sans bloquer un correctif urgent.
+
+### Déploiement
+- **Sauvegarde de la base avant le rsync** (`deploy/backup-database.sh`). Si elle échoue, rien n'est modifié en production.
+  - Dump `mysqldump --single-transaction`, avec `--set-gtid-purged=OFF` si l'outil le connaît. Repli sur `--lock-tables` si l'instantané est refusé.
+  - Dump vérifié (archive intègre, ligne de fin présente). Les 10 plus récents sont conservés dans `~/backups/nasande/`, en `0600`.
+  - Identifiants lus dans la configuration Laravel du serveur, passés par un fichier temporaire `0600`.
+- **Post-déploiement versionné** (`deploy/post-deploy.sh`) en `set -euo pipefail`, sans aucun `|| true`.
+  - `scout:import --force` est remplacé par une réindexation, lancée seulement si Meilisearch est le moteur, puis `search:health`.
+  - `storage:link` n'est lancé que si le lien manque.
+  - Les copies serveur des 8 scripts de debug sont supprimées.
+- **Vérification** après déploiement : `/up`, l'accueil et une recherche doivent répondre en 200.
+- Un seul déploiement à la fois, jamais annulé en cours. Environnement GitHub `production`. Jeton GitHub en lecture seule, secrets SSH passés par l'environnement, clé supprimée en fin de job.
+- Scripts distants lancés par `bash -l` : le shell de connexion charge le PATH du compte (PHP 8.3), comme l'ancienne session SSH.
+
+### Tests de la sauvegarde (local)
+Conditions de mutualisé : MySQL 9.6 avec GTID actifs, utilisateur sans privilège `RELOAD`, mot de passe contenant guillemets, antislash, espace et `$`.
+
+- Dump, rotation (3 conservés sur 5), permissions `0600` : OK.
+- **Restauration** dans une base vide : 34 tables, 20 migrations, accents et emoji intacts.
+- Mauvais mot de passe : échec, sans fichier partiel.
+- Instantané refusé (simulé) : repli `--lock-tables`, dump restaurable.
+- Deux défauts trouvés et corrigés pendant ces tests :
+  - sans `--set-gtid-purged=OFF`, `--single-transaction` exige `RELOAD`, et le dump ne se restaure pas (GTID) ;
+  - la détection de cette option par `mysqldump --help | grep -q` échouait toujours sous `pipefail`.
+
+### CI de la PR
+Verte : 233 tests sous SQLite et MySQL 8.0, sans warning ; `migrate:refresh` OK ; build et audit OK.

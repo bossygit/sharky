@@ -582,7 +582,8 @@ Légende :
 - **vins** : branche de travail `audit/sharky-hardening` (PR #4 vers `feat/nasande-vins`) ;
 - **PR #2 / PR #3** : correctifs pour `main`, **fusionnés et déployés sur nasande.cg le 04/12** ;
 - **PR #5** : lot 2 pour `main`, **fusionnée et déployée le 04/12** ;
-- **PR #6** : lot 3 et fin du lot 1 pour `main`, à fusionner (contient une migration) ;
+- **PR #6** : lot 3 et fin du lot 1 pour `main`, **fusionnée et déployée le 05/12** ;
+- **PR #7** : pipeline de déploiement sécurisé, à fusionner ;
 - **P1-x** : élément de `ROADMAP_TECHNIQUE.md`.
 
 | ID | Criticité | Branche vins | Branche `main` (prod) | Reste à faire |
@@ -592,31 +593,31 @@ Légende :
 | SEC-03 | Élevé | ✅ Corrigé (lot 1) | ✅ En production (PR #3 ; descriptions de marques et catégories en plus) | CSP sans `unsafe-inline` (P1-4) |
 | SEC-04 | Élevé | ✅ Corrigé (lot 1) | Non concerné (pas de `trustProxies('*')`) ; limite du login par email : PR #3 | — |
 | SEC-05 | Élevé | Non concerné (pas d'OTP) | ✅ En production (PR #2, fusionnée le 04/12) | — |
-| SEC-06 | Moyen | ✅ Corrigé (lot 1) | 🔄 PR #6 | — |
-| SEC-07 | Moyen | ✅ Corrigé (lot 1) | 🔄 PR #6 | — |
-| SEC-08 | Moyen | ✅ Ligne `.htaccess` réparée | 🔄 PR #6 (même ligne) | Unifier les `.htaccess` |
-| SEC-09 | Faible | ✅ `role` non assignable, throttle des webhooks | ✅ `role` (PR #3) ; throttle des webhooks : PR #6 | 2FA (P1-5) |
+| SEC-06 | Moyen | ✅ Corrigé (lot 1) | ✅ En production (PR #6) | — |
+| SEC-07 | Moyen | ✅ Corrigé (lot 1) | ✅ En production (PR #6) | — |
+| SEC-08 | Moyen | ✅ Ligne `.htaccess` réparée | ✅ En production (PR #6, même ligne) | Unifier les `.htaccess` |
+| SEC-09 | Faible | ✅ `role` non assignable, throttle des webhooks | ✅ `role` (PR #3) ; throttle des webhooks : PR #6, en production | 2FA (P1-5) |
 | PAY-01 | Élevé | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
 | PAY-02 | Élevé | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
 | PAY-03 | Élevé | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | Remboursements (P1-7) |
 | PAY-04 | Moyen | 🟡 Architecture et confirmation manuelle faites ; API opérateurs **bloquées** (contrats) | 🟡 En production (PR #5, même état) | P0-5, P1-3 |
 | ORD-01 | Élevé | ✅ Corrigé (lot 2) | ✅ En production (PR #5, avec pré-vérification avant OTP) | — |
-| ORD-02 | Moyen | ✅ URL masquée dans le tracking, GA4 coupé sur le tunnel | 🔄 PR #6 (même correction) | Expiration de l'accès public à la commande (à décider) |
+| ORD-02 | Moyen | ✅ URL masquée dans le tracking, GA4 coupé sur le tunnel | ✅ En production (PR #6) | Expiration de l'accès public à la commande (à décider) |
 | DATA-01 | Moyen | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
 | DATA-02 | Moyen | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
-| DATA-03 | Moyen | ✅ Index ajoutés (lots 2 et 3) | ✅ Index du commerce (PR #5) ; index de date : PR #6 | Variante par défaut unique, `CHECK` (P1-11) |
+| DATA-03 | Moyen | ✅ Index ajoutés (lots 2 et 3) | ✅ Index du commerce (PR #5) ; index de date (PR #6), en production | Variante par défaut unique, `CHECK` (P1-11) |
 | DATA-04 | Faible | ⏳ Ouvert | ⏳ Ouvert | P1-10 |
-| SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` | 🔄 PR #6 : **8/21 → 20/21** sur le catalogue réel (MySQL), pluriels et apostrophes en plus | Tolérance aux fautes (P2-1), synonymes (P0-7) |
-| SRCH-02 | Moyen | ✅ Corrigé (lot 3) | 🔄 PR #6 | — |
-| TRK-01 | Élevé | ✅ Corrigé (lot 1) | 🔄 PR #6 | — |
-| TRK-02 | Moyen | ✅ Différé, marché et pays séparés, commande de purge | 🔄 PR #6 | Planifier la purge après P0-6 |
-| PERF-01 | Faible/Moyen | ✅ N+1 de la demande, bug d'urgence, paramètres mémorisés | 🔄 PR #6, plus le N+1 des grilles produits (propre à `main`) | — |
+| SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` | ✅ En production (PR #6) : **8/21 → 20/21** sur le catalogue réel (MySQL), pluriels et apostrophes en plus | Tolérance aux fautes (P2-1), synonymes (P0-7) |
+| SRCH-02 | Moyen | ✅ Corrigé (lot 3) | ✅ En production (PR #6) | — |
+| TRK-01 | Élevé | ✅ Corrigé (lot 1) | ✅ En production (PR #6) | — |
+| TRK-02 | Moyen | ✅ Différé, marché et pays séparés, commande de purge | ✅ En production (PR #6) | Planifier la purge après P0-6 |
+| PERF-01 | Faible/Moyen | ✅ N+1 de la demande, bug d'urgence, paramètres mémorisés | ✅ En production (PR #6), plus le N+1 des grilles produits (propre à `main`) | — |
 | QUAL-01 | Élevé | ✅ 0 avis composer et npm | ✅ En production (PR #2) | — |
-| QUAL-02 | Moyen | ✅ `ci.yml` (Pint, Larastan, 3 bases, build, audit) | ⏳ `deploy.yml` inchangé | P1-2 |
-| QUAL-03 | Moyen | ✅ Scripts de debug supprimés, `.phpunit.result.cache` dé-versionné, README réécrit | ✅ Scripts supprimés (PR #5) ; `.phpunit.result.cache` : PR #6 ; **copies du serveur à supprimer à la main** | `out/` (87 Mo) : décision |
-| QUAL-04 | Moyen | 🟡 Tracking, recherche et webhooks journalisés | ⏳ | `\|\| true` de `deploy.yml` (P1-2) |
+| QUAL-02 | Moyen | ✅ `ci.yml` (Pint, Larastan, 3 bases, build, audit) | 🔄 PR #7 : tests SQLite et MySQL, migrations réversibles, build, audit | Larastan sur `main` |
+| QUAL-03 | Moyen | ✅ Scripts de debug supprimés, `.phpunit.result.cache` dé-versionné, README réécrit | ✅ Scripts supprimés (PR #5) ; `.phpunit.result.cache` (PR #6) ; copies serveur supprimées au premier déploiement de la PR #7 | `out/` (87 Mo) : décision |
+| QUAL-04 | Moyen | 🟡 Tracking, recherche et webhooks journalisés | 🔄 Journalisation : PR #6 ; `\|\| true` supprimés : PR #7 | Centralisation des erreurs (P1-9) |
 | ADM-01 | Moyen | ✅ Corrigé | ✅ En production (PR #2) | — |
-| ARCH-01 | Moyen | 🟡 Search → Demand par événement | 🔄 PR #6 (même découplage) | P1-12 |
+| ARCH-01 | Moyen | 🟡 Search → Demand par événement | ✅ En production (PR #6) | P1-12 |
 | ARCH-02 | Info | Décision d'organisation | | P2-7 |
 
 **Constat ajouté pendant les corrections** :
