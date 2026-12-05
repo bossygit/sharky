@@ -865,3 +865,11 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
 - **Migration** : `channel`, `whatsapp_opened_at` ; coordonnées facultatives. Réversible, vérifiée sur SQLite avec une commande en base et sur MySQL par la CI.
 - **Tests** : 17 nouveaux (tous en échec sans le code). 305 tests au total. CI verte.
 - **Production** : aucun réglage serveur nécessaire, car le numéro est la valeur par défaut.
+
+### PR #16 en production (2026-12-05, 23 h 17)
+- Fusionnée avec votre accord. Déploiement : sauvegarde de 4,6 Mo (10 conservées), migration `add_whatsapp_channel_to_orders` appliquée, « Deploy OK », site en 200.
+- **Vérifications en production**, sans créer de commande :
+  - fiche Vichy : « Ajouter au panier » et « Commander sur WhatsApp » (formaction `/commande/whatsapp`) ;
+  - panier, dans une session de test vidée ensuite : bouton WhatsApp (`/panier/whatsapp`), plus de « Passer commande », total 11 175 XAF ;
+  - `/checkout` redirige vers `/panier` ;
+  - configuration en cache : `whatsapp={"enabled":true,"number":"242064781414"}` ; colonne `channel` présente ; 0 commande.
