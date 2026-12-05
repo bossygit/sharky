@@ -6,7 +6,8 @@ en prod : la recherche utilise le driver **Scout "database"** et la queue le dri
 ## 0. Prérequis serveur
 - PHP 8.2+ avec extensions : mbstring, intl, sqlite3 (pour tests), gd, curl, bcmath, xml, zip.
 - MySQL 5.7+ (ou 8) ; Apache avec `mod_rewrite`, `mod_headers`, `mod_expires`, `mod_deflate`/`brotli`.
-- Composer, Node 20+, accès SSH.
+- Composer, `mysqldump` (sauvegarde avant chaque déploiement), accès SSH. Node n'est pas
+  nécessaire sur le serveur : les assets sont construits par la CI.
 - Domaine `nasande.cg` pointant sur le serveur ; SSL (Let's Encrypt) **obligatoire** (HSTS posé).
 
 ## 1. Premier déploiement
@@ -36,8 +37,9 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# 7. Recherche (Scout database)
-php artisan scout:import "App\\Modules\\Catalog\\Domain\\Models\\Product"
+# 7. Recherche : rien à indexer avec SCOUT_DRIVER=database (lecture directe en base).
+#    Avec Meilisearch : php artisan search:index-products && php artisan search:sync-synonyms
+php artisan search:health
 
 # 8. Permissions
 chmod -R 755 storage bootstrap/cache
@@ -71,9 +73,36 @@ sudo supervisorctl status nasande-worker
 Vérifier : `php artisan queue:work database --once` doit consommer un job.
 
 ## 4. Déploiements suivants (via CI/CD)
-Le push sur `main` déclenche `.github/workflows/deploy.yml` :
-lint (Pint) + tests (PHPUnit) → rsync → post-deploy (composer, npm build, migrate,
-cache, scout:import, `queue:restart`). Aucun downtime manuel nécessaire.
+Le push sur `main` déclenche `.github/workflows/deploy.yml`. Une pull request vers `main`
+exécute les mêmes contrôles, sans déployer.
+
+1. **Contrôles** : tests PHPUnit sous SQLite **et MySQL** (moteur de la prod),
+   réversibilité des migrations (`migrate:refresh` sur MySQL), build Vite, Pint (non
+   bloquant). Le déploiement n'a lieu que si les tests et le build passent.
+   L'audit des dépendances (`composer audit`, `npm audit`) s'affiche en rouge en cas
+   d'avis, sans bloquer un correctif urgent.
+2. **Sauvegarde de la base** (`deploy/backup-database.sh`), **avant** tout changement.
+   Si elle échoue, le déploiement s'arrête et la production reste intacte.
+3. **rsync** du code (sans `--delete` : `.env`, `vendor`, `storage` sont préservés).
+4. **Post-déploiement** (`deploy/post-deploy.sh`) : composer, caches, `migrate --force`,
+   recherche (`search:health`), `queue:restart`. Toute erreur fait échouer le job :
+   plus aucun `|| true`.
+5. **Vérification** : `/up`, l'accueil et une recherche doivent répondre en 200.
+
+Deux déploiements ne tournent jamais en même temps. Chaque déploiement apparaît dans
+GitHub → Environments → `production`. Pour exiger une validation manuelle avant chaque
+mise en production : Settings → Environments → production → *Required reviewers*.
+
+### Sauvegardes
+- Emplacement : `~/backups/nasande/` sur le serveur (hors du site web), fichiers
+  `nasande-<date UTC>-<commit>.sql.gz` en lecture seule pour le compte (`0600`).
+- Les **10** plus récentes sont conservées (`BACKUP_KEEP` dans `deploy.yml`).
+- Le dump est vérifié (archive intègre, fin de dump présente) avant d'être retenu.
+- Identifiants lus dans la configuration Laravel du serveur, passés à `mysqldump` par un
+  fichier temporaire `0600` : le mot de passe n'apparaît ni dans les journaux ni dans la
+  liste des processus.
+- Sauvegarde manuelle, depuis la racine du site sur le serveur :
+  `bash deploy/backup-database.sh "$PWD" ~/backups/nasande 10 manuel`
 
 ## 5. Paiements mobiles (Airtel Money / MTN MoMo)
 Providers présents (`MtnMomoProvider`, `AirtelMoneyProvider`). Renseigner les clés
@@ -81,8 +110,20 @@ dans `.env` (voir `.env.production.example`). Commencer en `MTN_MOMO_ENVIRONMENT
 passer en `live` après validation opérateur. Le fallback **Cash on delivery** reste actif.
 
 ## 6. Rollback
-- `git revert <commit>` puis relancer le déploy, OU
-- `php artisan down` (maintenance) + restaurer dump SQL précédent.
+- **Code seul** (aucune migration en cause) : `git revert <commit>` sur `main` (le push
+  redéploie), ou revenir à un commit précédent par une pull request.
+- **Migration à annuler** : sur le serveur, `php artisan migrate:rollback --step=1`
+  (chaque migration est testée en aller-retour par la CI), puis revert du code.
+- **Restaurer la base** (perte de données depuis la sauvegarde : dernier recours) :
+  ```bash
+  cd ~/nasande-site
+  php artisan down
+  ls -1t ~/backups/nasande/          # choisir la sauvegarde (date et commit dans le nom)
+  gunzip -c ~/backups/nasande/<fichier>.sql.gz | mysql -u <utilisateur> -p <base>
+  php artisan up
+  ```
+  Utilisateur, mot de passe et base : ceux de `.env` (`DB_USERNAME`, `DB_PASSWORD`,
+  `DB_DATABASE`).
 
 ## 7. Commandes d'exploitation
 

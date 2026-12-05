@@ -1,23 +1,57 @@
 name: CI / Deploy
 
+# CI sur chaque pull request vers main ; déploiement de nasande.cg à chaque push sur main,
+# seulement si les tests (SQLite et MySQL) et le build front passent.
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
 
+# Jeton GitHub en lecture seule : le workflow n'écrit rien dans le dépôt.
+permissions:
+  contents: read
+
+# Une PR relancée annule sa CI précédente. Sur main, les runs s'enchaînent sans s'annuler.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Version PHP du serveur de production (Planethoster ea-php83).
+  PHP_VERSION: '8.3'
+  PHP_EXTENSIONS: mbstring, intl, gd, exif, bcmath, pdo_sqlite, pdo_mysql
+  APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+
 jobs:
   test:
-    name: Lint + Tests (Pint + PHPUnit)
+    name: Tests (${{ matrix.database }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # MySQL : moteur de la production.
+        database: [sqlite, mysql]
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: nasande_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
-          extensions: mbstring, intl, sqlite3, gd
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
           coverage: none
 
       - name: Cache composer
@@ -27,81 +61,167 @@ jobs:
           key: composer-${{ hashFiles('composer.lock') }}
 
       - name: Install dependencies
-        run: composer install --no-interaction --prefer-dist --no-scripts
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
+      # Un .env sans secret : sans lui, chaque test émet un avertissement « .env introuvable ».
+      - name: Fichier d'environnement
+        run: cp .env.example .env
+
+      # phpunit.xml impose SQLite en mémoire, sauf si DB_CONNECTION est déjà défini.
+      - name: Base de données de test
+        if: matrix.database == 'mysql'
+        run: |
+          { echo "DB_CONNECTION=mysql"; echo "DB_HOST=127.0.0.1"; echo "DB_PORT=3306";
+            echo "DB_DATABASE=nasande_test"; echo "DB_USERNAME=root"; echo "DB_PASSWORD=root"; } >> "$GITHUB_ENV"
 
       - name: Pint (code style, non-bloquant)
+        if: matrix.database == 'sqlite'
         run: ./vendor/bin/pint --test || echo "::warning::Pint style issues found (non-blocking)"
 
       - name: PHPUnit
-        env:
-          # phpunit.xml déjà en sqlite :memory: + queue sync + scout collection
-          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-        run: composer test
+        run: php artisan test
 
-  deploy:
-    name: Deploy to production
-    needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      # Chaque migration doit pouvoir être annulée : c'est la voie de retour d'un déploiement.
+      - name: Réversibilité des migrations
+        if: matrix.database == 'mysql'
+        run: |
+          php artisan migrate --force --no-interaction
+          php artisan migrate:refresh --force --no-interaction
+
+  build:
+    name: Build front (Vite)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # Build des assets Vite COTE CI (le serveur mutualisé n'a pas Node).
-      # Les fichiers public/build/ sont ensuite rsync vers le serveur.
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
 
+      # Build côté CI : le serveur mutualisé n'a pas Node. public/build/ est envoyé par rsync.
       - name: Build front assets
         run: |
           npm ci --no-audit --no-fund
           npm run build
 
-      # Déploiement par rsync SSH vers l'hébergement mutualisé Apache (Planethoster).
-      # Sur le serveur : ~/nasande-site est la racine Laravel, et ~/public_html
-      # est un symlink vers ~/nasande-site/public (DocumentRoot Apache de nasande.cg).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: front-build
+          path: public/build
+          retention-days: 3
+          if-no-files-found: error
+
+  # Signalé en rouge sur le commit, sans bloquer le déploiement : un avis publié en amont
+  # ne doit pas empêcher un correctif urgent.
+  security:
+    name: Audit des dépendances
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+      - run: composer audit --locked --no-interaction
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm audit --omit=dev --audit-level=high
+
+  deploy:
+    name: Deploy to production
+    needs: [test, build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Historique des déploiements dans GitHub (onglet Environments). Pour exiger une
+    # validation manuelle avant chaque déploiement : Settings → Environments → production
+    # → Required reviewers.
+    environment:
+      name: production
+      url: https://nasande.cg
+    # Jamais deux déploiements en même temps, et jamais d'annulation en cours de route.
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+
+    env:
+      SITE_URL: https://nasande.cg
+      REMOTE_DIR: /home/nasacdka/nasande-site
+      BACKUP_DIR: /home/nasacdka/backups/nasande
+      BACKUP_KEEP: '10'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: front-build
+          path: public/build
+
+      # Sur le serveur : ~/nasande-site est la racine Laravel, et ~/public_html est un
+      # symlink vers ~/nasande-site/public (DocumentRoot Apache de nasande.cg).
       # Secrets GitHub requis : SSH_HOST, SSH_USER, SSH_KEY (privée), SSH_KNOWN_HOSTS.
-      - name: Install SSH key
+      # Les secrets passent par l'environnement, jamais interpolés dans le script.
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_USER: ${{ secrets.SSH_USER || 'nasacdka' }}
+          SSH_HOST: ${{ secrets.SSH_HOST || 'world-366.fr.planethoster.net' }}
         run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/id_ed25519
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host prod
+            HostName $(printf '%s' "$SSH_HOST" | tr -d '[:space:]')
+            User $(printf '%s' "$SSH_USER" | tr -d '[:space:]')
+            Port 5022
+            IdentityFile ~/.ssh/id_ed25519
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+          chmod 600 ~/.ssh/config
+
+      # AVANT tout changement : sauvegarde de la base. Si elle échoue, le déploiement
+      # s'arrête ici et la production reste intacte.
+      # « bash -l » : shell de connexion, qui charge le PATH du compte (PHP 8.3), comme
+      # l'ancienne session SSH sans commande.
+      - name: Sauvegarde de la base
+        run: ssh prod "bash -l -s -- '$REMOTE_DIR' '$BACKUP_DIR' '$BACKUP_KEEP' '${GITHUB_SHA::7}'" < deploy/backup-database.sh
 
       - name: Rsync code (sans delete - preserve .env, vendor, storage, fichiers serveur)
         run: |
-          RSYNC_USER="$(echo "${{ secrets.SSH_USER || 'nasacdka' }}" | tr -d '[:space:]')"
-          RSYNC_HOST="$(echo "${{ secrets.SSH_HOST || 'world-366.fr.planethoster.net' }}" | tr -d '[:space:]')"
-          rsync -az -e "ssh -p 5022" \
+          rsync -az -e ssh \
             --exclude='.env' --exclude='.env.*' \
             --exclude='vendor' --exclude='node_modules' \
             --exclude='storage' --exclude='.git' --exclude='.github' \
             --exclude='out' --exclude='tools' --exclude='public/storage' \
-            ./ ${RSYNC_USER}@${RSYNC_HOST}:/home/nasacdka/nasande-site/
+            --exclude='.phpunit.result.cache' \
+            ./ prod:"$REMOTE_DIR/"
 
-      - name: Post-deploy (composer, migrate, cache, search)
+      - name: Post-deploy (composer, cache, migrate, recherche, queue)
+        run: ssh prod "bash -l -s -- '$REMOTE_DIR'" < deploy/post-deploy.sh
+
+      # Le site doit répondre après le déploiement ; sinon le job échoue (voir deploy/README.md,
+      # section Rollback). User-Agent de robot : la recherche de contrôle n'est pas journalisée.
+      - name: Vérification du site
         run: |
-          RSYNC_USER="$(echo "${{ secrets.SSH_USER || 'nasacdka' }}" | tr -d '[:space:]')"
-          RSYNC_HOST="$(echo "${{ secrets.SSH_HOST || 'world-366.fr.planethoster.net' }}" | tr -d '[:space:]')"
-          ssh -p 5022 ${RSYNC_USER}@${RSYNC_HOST} <<'EOF'
-            set -e
-            cd /home/nasacdka/nasande-site
-            # Dépendances (optimisées, sans dev)
-            composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader
-            # Laravel
-            php artisan config:cache
-            php artisan route:cache
-            php artisan view:cache
-            php artisan storage:link
-            php artisan migrate --force
-            # Recherche : Scout driver "database" -> import synchrone du catalogue
-            php artisan scout:import --force "App\\Modules\\Catalog\\Domain\\Models\\Product" || true
-            # Worker de queue (enrichissement, commandes) : redémarrage propre
-            php artisan queue:restart || true
-            # Permissions
-            chmod -R 755 storage bootstrap/cache
-            echo "Deploy OK"
-          EOF
+          for path in /up / "/recherche?q=savon"; do
+            for attempt in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' -A 'nasande-deploy-check-bot' --max-time 20 "$SITE_URL$path" || true)
+              [ "$code" = "200" ] && break
+              sleep 5
+            done
+            echo "$path → HTTP $code"
+            [ "$code" = "200" ] || { echo "::error::$SITE_URL$path répond $code après le déploiement"; exit 1; }
+          done
+
+      - name: Suppression de la clé SSH
+        if: always()
+        run: rm -f ~/.ssh/id_ed25519 ~/.ssh/config
