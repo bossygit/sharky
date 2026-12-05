@@ -636,3 +636,29 @@ Les 14 restantes :
 - **Moins de la moitié des mots trouvés** : « Neutrogena a l'acide hyaluronique nettoyant lavant » (2 mots sur 5).
 - **Pas de lien en base entre « bouton » et « acné »** : « crème contre boutons ». Un synonyme bouton ↔ acné à créer dans l'admin le réglerait.
 - **Autres** : « pointe noire » (la ville) et « B » (une lettre seule).
+
+---
+
+## Vérifications sur le serveur de production (2026-12-05, accès SSH, lecture seule)
+
+### Clés de l'enrichissement IA
+Valeurs jamais affichées.
+
+| Réglage | État en production |
+|---|---|
+| `LLM_PROVIDER` | `deepseek` |
+| `DEEPSEEK_API_KEY` | **absente** |
+| `NVIDIA_API_KEY` | absente |
+| `WEBSEARCH_PROVIDER` | `brave` |
+| `BRAVE_SEARCH_API_KEY` | présente (31 caractères) |
+| Clients actifs | `DeepSeekClient` et `BraveSearchClient` |
+
+- L'enrichissement n'a **jamais tourné** en production : 0 tâche, 0 brouillon, donc aucun brouillon bâti sur les fausses sources du client de secours.
+- `LLM_PROVIDER=deepseek` étant explicite, une tâche lancée sans clé DeepSeek échouerait avec une erreur visible, sans passer sur le client de secours.
+- Pour activer l'enrichissement : renseigner `DEEPSEEK_API_KEY` (ou NVIDIA) dans le `.env` du serveur, puis lancer `php artisan config:cache`.
+
+### `search:evaluate` sur le catalogue réel : 23/24
+- Le seul échec, « maybeline », est un défaut du **jeu de référence**, pas de la recherche. Le synonyme fonctionne : 73 résultats, tous Maybelline, aucun bruit.
+- Mais le produit attendu, « Maybelline Superstay Primer », arrive 73e par ordre alphabétique, au-delà des 24 résultats évalués.
+- « maybeline superstay » le trouve seul : c'est la requête à mettre dans le jeu de référence.
+- Correction de la mention précédente : « 21/21 attendu après la PR #9 » était faux pour cette raison.
