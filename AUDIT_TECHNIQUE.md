@@ -584,7 +584,7 @@ Légende :
 - **PR #5** : lot 2 pour `main`, **fusionnée et déployée le 04/12** ;
 - **PR #6** : lot 3 et fin du lot 1 pour `main`, **fusionnée et déployée le 05/12** ;
 - **PR #7** : pipeline de déploiement sécurisé, **fusionnée et en service le 05/12** ;
-- **PR #8** : Larastan niveau 5 bloquant sur `main`, CI verte, à fusionner ;
+- **PR #8** : Larastan niveau 5 bloquant sur `main`, **fusionnée et déployée le 05/12** ;
 - **P1-x** : élément de `ROADMAP_TECHNIQUE.md`.
 
 | ID | Criticité | Branche vins | Branche `main` (prod) | Reste à faire |
@@ -614,7 +614,7 @@ Légende :
 | TRK-02 | Moyen | ✅ Différé, marché et pays séparés, commande de purge | ✅ En production (PR #6) | Planifier la purge après P0-6 |
 | PERF-01 | Faible/Moyen | ✅ N+1 de la demande, bug d'urgence, paramètres mémorisés | ✅ En production (PR #6), plus le N+1 des grilles produits (propre à `main`) | — |
 | QUAL-01 | Élevé | ✅ 0 avis composer et npm | ✅ En production (PR #2) | — |
-| QUAL-02 | Moyen | ✅ `ci.yml` (Pint, Larastan, 3 bases, build, audit) | ✅ En service (PR #7) : tests SQLite et MySQL, migrations réversibles, build, audit, sauvegarde avant migration ; 🔄 Larastan bloquant : PR #8 | — |
+| QUAL-02 | Moyen | ✅ `ci.yml` (Pint, Larastan, 3 bases, build, audit) | ✅ En service (PR #7) : tests SQLite et MySQL, migrations réversibles, build, audit, sauvegarde avant migration ; Larastan bloquant (PR #8) | — |
 | QUAL-03 | Moyen | ✅ Scripts de debug supprimés, `.phpunit.result.cache` dé-versionné, README réécrit | ✅ Scripts supprimés (PR #5) ; `.phpunit.result.cache` (PR #6) ; copies serveur supprimées (PR #7, 05/12) | `out/` (87 Mo) : décision |
 | QUAL-04 | Moyen | 🟡 Tracking, recherche et webhooks journalisés | ✅ Journalisation (PR #6) ; `\|\| true` supprimés (PR #7) ; en production | Centralisation des erreurs (P1-9) |
 | ADM-01 | Moyen | ✅ Corrigé | ✅ En production (PR #2) | — |

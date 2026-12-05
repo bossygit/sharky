@@ -578,4 +578,7 @@ Branche `ci/larastan`. ROADMAP P1-2, QUAL-02.
 - Test OTP renforcé : il vérifie maintenant que les codes sont invalidés **dès le 5e échec**. Avant, une invalidation à la 6e tentative seulement passait aussi. Vérifié par mutation.
 - Aucune dépendance de production modifiée (`composer install --no-dev` sur le serveur), aucune migration.
 - CI de la PR verte : Larastan « No errors », 233 tests sous SQLite et MySQL.
-- **Non fusionnée** : ma commande de fusion a été refusée par le contrôle de permissions de l'outil. Fusion à faire par vous, ou à m'autoriser explicitement.
+- **Fusionnée le 05/12 à 12 h 43**, avec votre accord, puis déployée. Sauvegarde préalable de 4,6 Mo (2 conservées), « Nothing to install » (aucune dépendance de production touchée), « Nothing to migrate », « Deploy OK ».
+- Vérification : `/up`, l'accueil et une recherche répondent en 200. Contrôles complémentaires :
+  - panier, fiche catégorie, connexion admin, sitemap et suggestions : 200 ;
+  - `/checkout` sans panier redirige vers `/panier`, comportement attendu.
