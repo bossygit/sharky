@@ -19,7 +19,7 @@
         {"query": "deo vichy", "expect": ["Vichy Deo Homme 50ml"], "kind": "mots dans le désordre"},
         {"query": "huile essentielle", "expect": ["Katrafay Huille Essentielle Anti-Diarrhéique"], "kind": "catégorie (titre mal orthographié)"},
         {"query": "vaseline", "expect": ["Vaseline Originale 7g"], "kind": "terme simple (non-régression)"},
-        {"query": "maybeline", "expect": ["Maybelline Superstay Primer"], "kind": "faute de frappe (nécessite Meilisearch ou un synonyme)"},
+        {"query": "maybeline", "expect": ["Maybelline Superstay Primer"], "kind": "faute de frappe, couverte par un synonyme (migration 2026_12_05_000100)"},
         {"query": "minoxidil 2%", "expect": ["Minoxidil Cooper 2%"], "kind": "symbole % pris à la lettre (pas un joker)"},
         {"query": "_", "expect": [], "kind": "joker SQL : ne doit rien renvoyer"}
     ]
