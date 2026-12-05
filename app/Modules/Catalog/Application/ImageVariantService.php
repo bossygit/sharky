@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Application;
 
 use App\Modules\Catalog\Domain\Models\Media;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class ImageVariantService
@@ -33,7 +34,17 @@ class ImageVariantService
             return;
         }
 
-        $src = @imagecreatefromstring((string) $disk->get($media->path));
+        $raw = (string) $disk->get($media->path);
+        try {
+            // SEC-06 : ne jamais décoder une image aux dimensions démesurées (pixel bomb).
+            ImageUploadProcessor::assertSafeDimensions($raw);
+        } catch (\InvalidArgumentException $e) {
+            Log::warning('Variantes d\'image ignorées : '.$e->getMessage(), ['media_id' => $media->id]);
+
+            return;
+        }
+
+        $src = @imagecreatefromstring($raw);
         if ($src === false) {
             return;
         }

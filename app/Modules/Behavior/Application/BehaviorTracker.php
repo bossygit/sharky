@@ -7,6 +7,7 @@ namespace App\Modules\Behavior\Application;
 use App\Modules\Behavior\Domain\Models\BehaviorEvent;
 use App\Modules\Observability\Application\DomainEventRecorder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class BehaviorTracker
 {
@@ -50,8 +51,13 @@ class BehaviorTracker
                 ]),
                 metadata: ['user_id' => Auth::id()],
             );
-        } catch (\Throwable) {
-            // Le tracking ne doit jamais casser une page publique.
+        } catch (\Throwable $e) {
+            // Le tracking ne doit jamais casser une page publique, mais l'échec doit être visible (QUAL-04).
+            Log::warning('Tracking comportemental non enregistré.', [
+                'type' => $type,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
         }
     }
 }

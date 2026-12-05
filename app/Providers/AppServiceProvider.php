@@ -42,6 +42,11 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // TRK-01 : beacon public limité par IP.
+        RateLimiter::for('behavior-beacon', fn (Request $request) => Limit::perMinute(
+            (int) config('behavior.beacon.per_minute', 60)
+        )->by('beacon:'.$request->ip()));
+
         // SEC-02 : une Gate par capacité du back-office (matrice dans Role::abilities()).
         foreach (Ability::cases() as $ability) {
             Gate::define($ability->value, fn (User $user): bool => $user->hasAbility($ability));

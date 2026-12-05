@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Modules\Behavior\Application\BehaviorTracker;
+use App\Modules\Behavior\Domain\Services\TrackedUrl;
 use App\Modules\Catalog\Domain\Models\Product;
 use Closure;
 use Illuminate\Http\Request;
@@ -32,7 +33,8 @@ class TrackingMiddleware
                 'route' => $request->route()?->getName(),
                 'method' => $request->method(),
             ],
-            url: $request->fullUrl(),
+            // ORD-02 / TRK-01 : pas de paramètres sensibles ni d'UUID de commande dans le tracking.
+            url: TrackedUrl::sanitize($request->fullUrl()),
         );
 
         return $response;
