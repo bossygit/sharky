@@ -7,7 +7,7 @@ namespace App\Modules\Commerce\Application;
 use App\Modules\Commerce\Domain\Models\Order;
 use RuntimeException;
 
-/** Message pré-rempli et lien wa.me d'une commande WhatsApp. */
+/** Messages pré-remplis et liens wa.me : commande WhatsApp, demande d'un produit indisponible. */
 final class WhatsAppOrderMessage
 {
     public function text(Order $order): string
@@ -35,7 +35,28 @@ final class WhatsAppOrderMessage
 
     public function url(Order $order): string
     {
-        return 'https://wa.me/'.$this->number().'?text='.rawurlencode($this->text($order));
+        return $this->link($this->text($order));
+    }
+
+    /** Produit en rupture : le client demande s'il peut le commander quand même, ou quand il revient. */
+    public function productRequestText(string $title, string $productUrl): string
+    {
+        return implode("\n", [
+            sprintf('Bonjour nasande.cg, je suis intéressé(e) par « %s », indiqué indisponible sur le site.', $title),
+            'Est-il possible de le commander, ou de me prévenir quand il revient ?',
+            '',
+            $productUrl,
+        ]);
+    }
+
+    public function productRequestUrl(string $title, string $productUrl): string
+    {
+        return $this->link($this->productRequestText($title, $productUrl));
+    }
+
+    private function link(string $text): string
+    {
+        return 'https://wa.me/'.$this->number().'?text='.rawurlencode($text);
     }
 
     /** Numéro international, chiffres seuls (« +242 06 478 14 14 » → « 242064781414 »). */

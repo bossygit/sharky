@@ -103,6 +103,8 @@
         .btn-whatsapp { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; padding: .65rem 1.25rem; background: #0f7b4d; color: #fff; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
         .btn-whatsapp:hover { background: #0b6440; color: #fff; }
         .btn-whatsapp-lg { padding: .9rem 1.5rem; font-size: 1.05rem; }
+        .whatsapp-request { margin-top: 1rem; }
+        .whatsapp-request p { margin: 0 0 .25rem; }
         .product-features { margin-top: 2rem; }
         .product-features ul { margin: .5rem 0 0; padding-left: 1.25rem; }
         .product-features li { margin: .35rem 0; }
@@ -142,6 +144,23 @@
             function gtag() { dataLayer.push(arguments); }
             gtag('js', new Date());
             gtag('config', '{{ $ga4Id }}');
+
+            // Clics WhatsApp : tout élément porteur de data-ga-event (lien, ou bouton d'envoi d'un formulaire).
+            // Événements « whatsapp_commande » (fiche produit, panier) et « whatsapp_rupture » (produit indisponible).
+            document.addEventListener('click', function (e) {
+                var el = e.target.closest ? e.target.closest('[data-ga-event]') : null;
+                if (!el) return;
+                // Formulaire invalide (ex. quantité vide) : il ne part pas, le clic ne compte pas.
+                if (el.form && !el.form.checkValidity()) return;
+                var params = {};
+                try { params = JSON.parse(el.getAttribute('data-ga-params') || '{}'); } catch (err) {}
+                var unit = Number(el.getAttribute('data-ga-unit-value'));
+                if (unit > 0 && el.form && el.form.elements.quantity) {
+                    params.quantity = parseInt(el.form.elements.quantity.value, 10) || 1;
+                    params.value = unit * params.quantity;
+                }
+                gtag('event', el.getAttribute('data-ga-event'), params);
+            });
         </script>
     @endif
 </head>
