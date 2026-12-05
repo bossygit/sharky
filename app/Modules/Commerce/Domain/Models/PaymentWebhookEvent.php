@@ -6,8 +6,20 @@ namespace App\Modules\Commerce\Domain\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** Notification opérateur reçue (une ligne par événement unique : anti-rejeu). */
+/** Notification opérateur reçue (une ligne par événement unique : anti-rejeu).
+ *
+ * @property int $id
+ * @property string $provider
+ * @property string $event_key
+ * @property int|null $order_payment_id
+ * @property string|null $normalized_status
+ * @property string|null $outcome
+ * @property array<string, mixed>|null $payload
+ * @property Carbon|null $received_at
+ * @property Carbon|null $processed_at
+ */
 class PaymentWebhookEvent extends Model
 {
     public $timestamps = false;
@@ -32,6 +44,7 @@ class PaymentWebhookEvent extends Model
         ];
     }
 
+    /** @return BelongsTo<OrderPayment, $this> */
     public function payment(): BelongsTo
     {
         return $this->belongsTo(OrderPayment::class, 'order_payment_id');

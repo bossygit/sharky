@@ -8,6 +8,7 @@ use App\Modules\Catalog\Domain\Models\Brand;
 use App\Modules\Catalog\Domain\Models\Category;
 use App\Modules\Catalog\Domain\Models\Product;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 
 /**
@@ -29,7 +30,7 @@ class AuditUrlsCommand extends Command
 
     public function handle(): int
     {
-        $kernel = app(\Illuminate\Contracts\Http\Kernel::class);
+        $kernel = app(Kernel::class);
 
         $urls = [];
         $urls[] = ['/', 'home'];
@@ -74,6 +75,7 @@ class AuditUrlsCommand extends Command
                     $bar->finish();
                     $this->newLine(2);
                     $this->renderErrors($errors);
+
                     return self::FAILURE;
                 }
             }
@@ -87,6 +89,7 @@ class AuditUrlsCommand extends Command
 
         if ($errors) {
             $this->renderErrors($errors);
+
             return self::FAILURE;
         }
 

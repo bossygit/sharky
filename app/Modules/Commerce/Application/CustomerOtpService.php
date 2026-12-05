@@ -66,8 +66,8 @@ class CustomerOtpService
             ->first();
 
         if (! $otp || ! Hash::check($code, $otp->code_hash)) {
-            RateLimiter::hit($limiterKey, (int) config('commerce.otp.ttl_minutes', 10) * 60);
-            if (RateLimiter::tooManyAttempts($limiterKey, self::MAX_FAILED_ATTEMPTS)) {
+            $failures = RateLimiter::hit($limiterKey, (int) config('commerce.otp.ttl_minutes', 10) * 60);
+            if ($failures >= self::MAX_FAILED_ATTEMPTS) {
                 $this->invalidatePending($email);
             }
 

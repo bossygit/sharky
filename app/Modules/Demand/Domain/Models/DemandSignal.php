@@ -6,7 +6,23 @@ namespace App\Modules\Demand\Domain\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $keyword
+ * @property int|null $cluster_id
+ * @property int $frequency_7d
+ * @property int $frequency_30d
+ * @property int $unique_sessions_7d
+ * @property string|null $intent_score
+ * @property string $urgency
+ * @property list<string>|null $example_queries
+ * @property Carbon|null $first_seen_at
+ * @property Carbon|null $last_seen_at
+ * @property string $status
+ * @property string|null $notes
+ */
 class DemandSignal extends Model
 {
     protected $fillable = [

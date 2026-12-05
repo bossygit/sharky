@@ -76,7 +76,9 @@ Vérifier : `php artisan queue:work database --once` doit consommer un job.
 Le push sur `main` déclenche `.github/workflows/deploy.yml`. Une pull request vers `main`
 exécute les mêmes contrôles, sans déployer.
 
-1. **Contrôles** : tests PHPUnit sous SQLite **et MySQL** (moteur de la prod),
+1. **Contrôles** : analyse statique Larastan (niveau 5, bloquante ; remarques antérieures
+   gelées dans `phpstan-baseline.neon`, à lancer en local avec
+   `./vendor/bin/phpstan analyse`), tests PHPUnit sous SQLite **et MySQL** (moteur de la prod),
    réversibilité des migrations (`migrate:refresh` sur MySQL), build Vite, Pint (non
    bloquant). Le déploiement n'a lieu que si les tests et le build passent.
    L'audit des dépendances (`composer audit`, `npm audit`) s'affiche en rouge en cas
