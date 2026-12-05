@@ -620,3 +620,19 @@ Point de départ : le rapport GA4 (90 jours), et les termes réellement recherch
 - Les trois PR ne partagent aucun fichier. Combinées en local : 248 tests, Larastan OK. CI verte pour chacune, MySQL compris.
 - **Branche vins** : recherche assouplie reportée (même `SearchService` que la PR #12, page de résultats adaptée au thème vins). 244 tests, jeu de référence vins toujours 23/23.
 - **Hors code**, à décider côté commerce : les produits absents du catalogue mais cherchés. Supernatural (4 recherches), Avène XeraCalm (4), acide lactique (3), CeraVe (2), préservatifs (Manix, Durex) alors que Sexualité est la catégorie la plus vue, Anthelios UVMune 400, Anua, Weleda.
+
+### Mise en production (2026-12-05, 14 h 44 à 14 h 49)
+
+Fusion avec votre accord, une PR à la fois, chacune déployée avant la suivante. Chaque déploiement a fait une sauvegarde de 4,6 Mo (6 conservées), s'est terminé par « Deploy OK », et le site répondait en 200 ensuite.
+
+| PR | Vérification en production (User-Agent de robot, rien n'est journalisé) |
+|---|---|
+| #10 | `/index.php` → 301 vers `/` ; `/index.php/871/155/dermobacter-solution?utm_source=test` → 301 vers la fiche, paramètres conservés ; `/index.php/` → `/index.php` (règle Apache des barres finales) → `/`, 2 redirections puis 200 |
+| #11 | Migration `000200` exécutée (11 ms). « neutrofena » : 16 résultats Neutrogena ; « la roche Posey » : 11 La Roche-Posay ; « Ictyqne » : Ducray Ictyane |
+| #12 | Aucune migration. Sur les 22 recherches réelles qui ne donnaient rien, **8 donnent maintenant des résultats** : 2 par synonyme, 6 en résultats approchés (« Neutrogena crème pour le visage », « Gel nettoyant visage neutrofena », « Savon éclaircissant », « Avene xracalm », « Acide lactique », « Acide salycique ») |
+
+Les 14 restantes :
+- **Produits absents du catalogue** : Supernatural, XeraCalm, CeraVe, Anua, Weleda, Manix et préservatifs, Anthelios UVMune 400, peroxyde de benzoyle.
+- **Moins de la moitié des mots trouvés** : « Neutrogena a l'acide hyaluronique nettoyant lavant » (2 mots sur 5).
+- **Pas de lien en base entre « bouton » et « acné »** : « crème contre boutons ». Un synonyme bouton ↔ acné à créer dans l'admin le réglerait.
+- **Autres** : « pointe noire » (la ville) et « B » (une lettre seule).
