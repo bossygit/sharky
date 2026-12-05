@@ -712,3 +712,28 @@ Produit #525, Rogé Cavaillès Savon Surgras Lait et Miel. Mêmes étapes que `E
 |---|---|---|---|
 | #525 Rogé Cavaillès Savon Surgras Lait et Miel | **4,4 s** (33 s avant) | 599 | `meta_title` > 60 caractères |
 | #218 La Roche-Posay Eau Micellaire Ultra | **2,4 s** | 379 | aucun problème |
+
+---
+
+## Premier enrichissement IA réel : les 5 fiches les plus vues (2026-12-05)
+
+Sélection : GA4, fiches produits les plus vues sur 90 jours (pages `/index.php/…` regroupées avec leur URL propre).
+
+| GA4 (90 j) | Produit | Tâche | Durée | Confiance des brouillons |
+|---|---|---|---|---|
+| 18 vues | #698 Vagigel 35g | #1 | 4 s | 0,55 à 0,90 |
+| 17 vues | #525 Rogé Cavaillès Savon Surgras Lait et Miel | #2 | 5 s | 0,90 partout |
+| 13 vues | #741 Pur Beurre de Karité SINA | #3 | 5 s | 0,90 partout |
+| 7 vues | #353 Mega Penis Tb/75ml | #4 | 5 s | 0,10 à 0,90 |
+| 6 vues | #397 Ellya Intima Sol Hygiène Intime 100ml | #5 | 3 s | 0,45 à 0,90 |
+
+- Lancement par `EnrichmentOrchestrator::enqueue()`, le même chemin que le bouton « Enrichir » de l'admin. Traitement par le worker cron : 1 tentative chacune, 0 échec.
+- **Rien n'est publié** : 25 brouillons attendent une relecture dans `/admin/enrichment`.
+
+### Points de relecture
+- **Prix dans les champs SEO** : 4 fiches sur 5 citent le prix (« 2 880 FCFA ») dans `meta_title` ou `meta_description`. Le prompt fournit le prix au modèle (`EnrichmentPromptBuilder`). Ce texte deviendra faux au prochain changement de prix. À retirer avant approbation, et une consigne de prompt est à prévoir.
+- **Mega Penis** : les sources sont des sex-shops, et les textes reprennent leurs promesses d'efficacité (« développement du pénis », « performance sexuelle »). SEO à 0,10 : à réécrire ou à rejeter.
+- **Vagigel** : une des 4 sources est nasande.cg (référence circulaire), et la description reste mince.
+- **Beurre de karité SINA** : les sources portent des noms proches (Sine, Sana), donc pas forcément la même marque, malgré une confiance de 0,90. Le contenu reste générique au karité.
+- **Rogé Cavaillès** : `meta_title` de 71 caractères (au-delà de 60).
+- **Ellya Intima** : contenu sobre et fidèle, avec le site officiel parmi les sources.
