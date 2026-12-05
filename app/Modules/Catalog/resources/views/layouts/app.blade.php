@@ -121,7 +121,8 @@
     <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
     @stack('head')
 
-    @if ($ga4Id = config('services.analytics.ga4_id'))
+    {{-- ORD-02 : pas de Google Analytics sur le tunnel de commande (l'URL /commande/{uuid} donne accès aux données du client). --}}
+    @if (($ga4Id = config('services.analytics.ga4_id')) && ! request()->routeIs('checkout.*', 'order.show'))
         <!-- Google Analytics 4 -->
         <script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4Id }}"></script>
         <script>

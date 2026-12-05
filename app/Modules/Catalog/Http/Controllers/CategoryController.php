@@ -16,7 +16,7 @@ class CategoryController extends Controller
 
         $products = $category->products()
             ->where('status', 'published')
-            ->with(['brand', 'variants', 'images'])
+            ->with(['brand', 'variants.images', 'images'])
             ->orderByDesc('published_at')
             ->paginate(24);
 

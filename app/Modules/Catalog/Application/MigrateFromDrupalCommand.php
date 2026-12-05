@@ -50,7 +50,8 @@ class MigrateFromDrupalCommand extends Command
 
     public function handle(): int
     {
-        $this->exportDir = rtrim(base_path(env('DRUPAL_EXPORT_DIR', './out')), '/');
+        // env() ne lit plus le .env quand la configuration est en cache (config:cache en prod) : lire la config.
+        $this->exportDir = rtrim(base_path((string) config('services.drupal.export_dir', './out')), '/');
 
         if (! is_dir($this->exportDir)) {
             $this->error("Dossier d'export introuvable : {$this->exportDir}");

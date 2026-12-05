@@ -1,0 +1,26 @@
+{
+    "description": "Jeu de requêtes de référence du catalogue nasande.cg (parapharmacie, beauté, bébé), construit à partir des fiches publiées en décembre 2026. Chaque cas liste au moins un titre attendu parmi les 24 premiers résultats. Utilisé par `php artisan search:evaluate` (lecture seule) pour mesurer l'effet d'un changement de la recherche AVANT de le livrer. Si un produit attendu est renommé ou dépublié, mettre le cas à jour.",
+    "cases": [
+        {"query": "creme solaire", "expect": ["Makari Crème Solaire Spf", "Neutro Creme Solaire 60+ 88ml"], "kind": "accent omis"},
+        {"query": "crème solaire", "expect": ["Makari Crème Solaire Spf", "Neutro Creme Solaire 60+ 88ml"], "kind": "accent saisi, titre parfois sans accent"},
+        {"query": "avène", "expect": ["Avene Cleanance Gel Nettoyant", "Avene Spray Très Haute Protection"], "kind": "marque accentuée, titres sans accent"},
+        {"query": "tres haute protection", "expect": ["Avene Spray Très Haute Protection"], "kind": "accent omis"},
+        {"query": "apres rasage", "expect": ["Nobacter Baume Après Rasage Hydratant", "Château Rouge Men Baume Après-Rasage 50ml"], "kind": "accent omis + trait d'union"},
+        {"query": "roge cavailles", "expect": ["Rogé Cavaillès Savon Surgras Classic"], "kind": "marque sans accent"},
+        {"query": "beurre de karite", "expect": ["Pur Beurre de Karité SINA", "Vegebom Crème Adoucissante Beurre De Karite 40g"], "kind": "mot vide + accent"},
+        {"query": "loreal age perfect", "expect": ["L'Oréal Age Perfect Nuit", "Loreal Age Perfect Jour"], "kind": "marque sans apostrophe ni accent"},
+        {"query": "l'oréal revitalift", "expect": ["L'Oréal Revitalift Laser X3 Jour"], "kind": "marque avec apostrophe"},
+        {"query": "johnson's baby", "expect": ["Johnson Baby Shampoo"], "kind": "apostrophe dans la requête"},
+        {"query": "couches", "expect": ["Pampers New Baby Dry Taille 1 27 Couches", "Pampers Couche 4 age"], "kind": "pluriel"},
+        {"query": "biberons", "expect": ["Avent Goupillon Biberon Et Tetine"], "kind": "pluriel"},
+        {"query": "lingettes bebe", "expect": ["Mixa Bebe Lingette B/72"], "kind": "pluriel + accent"},
+        {"query": "protege slip", "expect": ["Always Protège-slips Dailies Extra Protect Large"], "kind": "trait d'union + accent"},
+        {"query": "shampooing bebe", "expect": ["Mixa Bébé Shampooing Très Doux", "Biolane Bébé Shampooing Doux 300ml"], "kind": "mots dans le désordre + accent"},
+        {"query": "deo vichy", "expect": ["Vichy Deo Homme 50ml"], "kind": "mots dans le désordre"},
+        {"query": "huile essentielle", "expect": ["Katrafay Huille Essentielle Anti-Diarrhéique"], "kind": "catégorie (titre mal orthographié)"},
+        {"query": "vaseline", "expect": ["Vaseline Originale 7g"], "kind": "terme simple (non-régression)"},
+        {"query": "maybeline", "expect": ["Maybelline Superstay Primer"], "kind": "faute de frappe (nécessite Meilisearch ou un synonyme)"},
+        {"query": "minoxidil 2%", "expect": ["Minoxidil Cooper 2%"], "kind": "symbole % pris à la lettre (pas un joker)"},
+        {"query": "_", "expect": [], "kind": "joker SQL : ne doit rien renvoyer"}
+    ]
+}

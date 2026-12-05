@@ -20,12 +20,15 @@ class DemandCaptureService
             return;
         }
 
-        $signal = DemandSignal::query()->firstOrNew(['keyword' => $keyword]);
+        // SRCH-02 : deux recherches simultanées du même mot nouveau violaient l'unicité de
+        // `keyword` (erreur 500). createOrFirst gère la course via la contrainte unique.
+        $signal = DemandSignal::query()->createOrFirst(['keyword' => $keyword], [
+            'first_seen_at' => $log->occurred_at ?? now(),
+            'example_queries' => [$log->query],
+            'status' => 'open',
+        ]);
 
-        if (! $signal->exists) {
-            $signal->first_seen_at = $log->occurred_at ?? now();
-            $signal->example_queries = [$log->query];
-        } else {
+        if (! $signal->wasRecentlyCreated) {
             $examples = $signal->example_queries ?? [];
             if (! in_array($log->query, $examples, true)) {
                 array_unshift($examples, $log->query);

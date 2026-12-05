@@ -19,5 +19,8 @@ Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('thro
 
 Route::get('/commande/{uuid}', [OrderController::class, 'show'])->name('order.show');
 
-Route::post('/webhooks/payments/airtel', [PaymentWebhookController::class, 'airtel'])->name('webhooks.payments.airtel');
-Route::post('/webhooks/payments/mtn', [PaymentWebhookController::class, 'mtn'])->name('webhooks.payments.mtn');
+// SEC-09 : débit borné sur les webhooks (URLs inchangées).
+Route::middleware('throttle:120,1')->group(function () {
+    Route::post('/webhooks/payments/airtel', [PaymentWebhookController::class, 'airtel'])->name('webhooks.payments.airtel');
+    Route::post('/webhooks/payments/mtn', [PaymentWebhookController::class, 'mtn'])->name('webhooks.payments.mtn');
+});

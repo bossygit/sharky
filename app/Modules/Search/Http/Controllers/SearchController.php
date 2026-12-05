@@ -20,12 +20,15 @@ class SearchController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        // SRCH-02 : requête bornée (la colonne search_logs.query fait 255 caractères ;
+        // au-delà, MySQL strict et PostgreSQL rejetaient l'insertion → erreur 500).
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, SearchService::MAX_QUERY_LENGTH);
         $started = microtime(true);
         $products = $q !== '' ? $this->search->search($q, 48) : collect();
         $durationMs = (int) round((microtime(true) - $started) * 1000);
 
-        if ($q !== '') {
+        // Les robots ne polluent ni les journaux de recherche ni les signaux de demande.
+        if ($q !== '' && ! $this->sessions->isBot()) {
             $this->search->logSearch(
                 query: $q,
                 hitsCount: $products->count(),
@@ -43,8 +46,8 @@ class SearchController extends Controller
 
     public function suggest(Request $request): View|Response
     {
-        $q = trim((string) $request->query('q', ''));
-        if (strlen($q) < 2) {
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, SearchService::MAX_QUERY_LENGTH);
+        if (mb_strlen($q) < 2) {
             return response('', 200);
         }
 

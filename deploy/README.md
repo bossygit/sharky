@@ -28,7 +28,7 @@ npm ci && npm run build
 
 # 5. Base de données
 php artisan migrate --force
-#   (importer le catalogue Drupal si besoin : php artisan catalog:migrate-from-drupal)
+#   (importer le catalogue Drupal si besoin : php artisan migrate:from-drupal)
 
 # 6. Storage + caches
 php artisan storage:link
@@ -84,6 +84,20 @@ passer en `live` après validation opérateur. Le fallback **Cash on delivery** 
 - `git revert <commit>` puis relancer le déploy, OU
 - `php artisan down` (maintenance) + restaurer dump SQL précédent.
 
-## 7. Variables secrets (GitHub, pour le CI)
+## 7. Commandes d'exploitation
+
+Toutes sont en **lecture seule** sauf mention contraire.
+
+| Commande | Rôle |
+|---|---|
+| `php artisan search:health` | Moteur de recherche actif, joignabilité et synchronisation de Meilisearch, bascules SQL du jour. Code de sortie non nul en cas de problème (utilisable en supervision). |
+| `php artisan search:evaluate` | Pertinence de la recherche sur `database/data/search-reference.json` (requêtes réelles du catalogue). À lancer avant et après un changement de la recherche ; mettre le fichier à jour si un produit attendu est renommé ou dépublié. |
+| `php artisan catalog:audit-html` | Liste les descriptions produits contenant du HTML dangereux (neutralisé à l'affichage). |
+| `php artisan media:prune-orphans` | Liste les images orphelines. `--force` supprime celles du back-office (jamais les médias Drupal). |
+| `php artisan behavior:prune` | Compte les données de tracking au-delà des durées de `config/behavior.php`. `--force` supprime. **Ne pas planifier** avant validation des durées (métier et juridique). |
+
+Les synonymes de recherche (admin → menu « Synonymes ») s'appliquent immédiatement à la recherche SQL : y saisir les termes locaux et les fautes fréquentes (ex. `maybeline` → `maybelline`).
+
+## 8. Variables secrets (GitHub, pour le CI)
 `SSH_HOST`, `SSH_USER`, `SSH_KEY` (clé privée déploy), `SSH_KNOWN_HOSTS`.
 Jamais de `.env` complet dans GitHub.
