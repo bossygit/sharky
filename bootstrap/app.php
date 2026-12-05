@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\RedirectIndexPhp;
 use App\Http\Middleware\TrackingMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Avant le routage : /index.php/<chemin> → /<chemin> (contenu dupliqué, SEO).
+        $middleware->prepend(RedirectIndexPhp::class);
         $middleware->alias([
             'admin' => EnsureAdmin::class,
         ]);
