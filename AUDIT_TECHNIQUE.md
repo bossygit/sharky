@@ -576,12 +576,13 @@ Chaque lot suivra la même procédure : constat, correction, tests, exécution d
 
 ---
 
-## 11. Suivi des corrections (au 2026-12-04)
+## 11. Suivi des corrections (au 2026-12-05)
 
 Légende :
 - **vins** : branche de travail `audit/sharky-hardening` (PR #4 vers `feat/nasande-vins`) ;
 - **PR #2 / PR #3** : correctifs pour `main`, **fusionnés et déployés sur nasande.cg le 04/12** ;
-- **PR #5** : lot 2 pour `main`, à fusionner (contient une migration) ;
+- **PR #5** : lot 2 pour `main`, **fusionnée et déployée le 04/12** ;
+- **PR #6** : lot 3 et fin du lot 1 pour `main`, à fusionner (contient une migration) ;
 - **P1-x** : élément de `ROADMAP_TECHNIQUE.md`.
 
 | ID | Criticité | Branche vins | Branche `main` (prod) | Reste à faire |
@@ -591,34 +592,36 @@ Légende :
 | SEC-03 | Élevé | ✅ Corrigé (lot 1) | ✅ En production (PR #3 ; descriptions de marques et catégories en plus) | CSP sans `unsafe-inline` (P1-4) |
 | SEC-04 | Élevé | ✅ Corrigé (lot 1) | Non concerné (pas de `trustProxies('*')`) ; limite du login par email : PR #3 | — |
 | SEC-05 | Élevé | Non concerné (pas d'OTP) | ✅ En production (PR #2, fusionnée le 04/12) | — |
-| SEC-06 | Moyen | ✅ Corrigé (lot 1) | ⏳ Ouvert | Report (P1-1) |
-| SEC-07 | Moyen | ✅ Corrigé (lot 1) | ⏳ Ouvert | Report (P1-1) |
-| SEC-08 | Moyen | ✅ Ligne `.htaccess` réparée | ⏳ Ouvert | Unifier les `.htaccess` |
-| SEC-09 | Faible | ✅ `role` non assignable, throttle des webhooks | ✅ `role` (PR #3) | 2FA (P1-5) |
-| PAY-01 | Élevé | ✅ Corrigé (lot 2) | 🔄 PR #5 (à fusionner) | — |
-| PAY-02 | Élevé | ✅ Corrigé (lot 2) | 🔄 PR #5 | — |
-| PAY-03 | Élevé | ✅ Corrigé (lot 2) | 🔄 PR #5 | Remboursements (P1-7) |
-| PAY-04 | Moyen | 🟡 Architecture et confirmation manuelle faites ; API opérateurs **bloquées** (contrats) | 🔄 PR #5 (même état) | P0-5, P1-3 |
-| ORD-01 | Élevé | ✅ Corrigé (lot 2) | 🔄 PR #5 (avec pré-vérification avant OTP) | — |
-| ORD-02 | Moyen | ✅ URL masquée dans le tracking, GA4 coupé sur le tunnel | ⏳ Ouvert | Expiration de l'accès public à la commande (à décider) |
-| DATA-01 | Moyen | ✅ Corrigé (lot 2) | 🔄 PR #5 | — |
-| DATA-02 | Moyen | ✅ Corrigé (lot 2) | 🔄 PR #5 | — |
-| DATA-03 | Moyen | ✅ Index ajoutés (lots 2 et 3) | 🔄 PR #5 (index du commerce) | Variante par défaut unique, `CHECK` (P1-11) |
+| SEC-06 | Moyen | ✅ Corrigé (lot 1) | 🔄 PR #6 | — |
+| SEC-07 | Moyen | ✅ Corrigé (lot 1) | 🔄 PR #6 | — |
+| SEC-08 | Moyen | ✅ Ligne `.htaccess` réparée | 🔄 PR #6 (même ligne) | Unifier les `.htaccess` |
+| SEC-09 | Faible | ✅ `role` non assignable, throttle des webhooks | ✅ `role` (PR #3) ; throttle des webhooks : PR #6 | 2FA (P1-5) |
+| PAY-01 | Élevé | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
+| PAY-02 | Élevé | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
+| PAY-03 | Élevé | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | Remboursements (P1-7) |
+| PAY-04 | Moyen | 🟡 Architecture et confirmation manuelle faites ; API opérateurs **bloquées** (contrats) | 🟡 En production (PR #5, même état) | P0-5, P1-3 |
+| ORD-01 | Élevé | ✅ Corrigé (lot 2) | ✅ En production (PR #5, avec pré-vérification avant OTP) | — |
+| ORD-02 | Moyen | ✅ URL masquée dans le tracking, GA4 coupé sur le tunnel | 🔄 PR #6 (même correction) | Expiration de l'accès public à la commande (à décider) |
+| DATA-01 | Moyen | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
+| DATA-02 | Moyen | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
+| DATA-03 | Moyen | ✅ Index ajoutés (lots 2 et 3) | ✅ Index du commerce (PR #5) ; index de date : PR #6 | Variante par défaut unique, `CHECK` (P1-11) |
 | DATA-04 | Faible | ⏳ Ouvert | ⏳ Ouvert | P1-10 |
-| SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` | ⏳ Ouvert | Tolérance aux fautes (P2-1), synonymes (P0-7) |
-| SRCH-02 | Moyen | ✅ Corrigé (lot 3) | ⏳ Ouvert | Report (P1-1) |
-| TRK-01 | Élevé | ✅ Corrigé (lot 1) | ⏳ Ouvert | Report (P1-1) |
-| TRK-02 | Moyen | ✅ Différé, marché et pays séparés, commande de purge | ⏳ Ouvert | Planifier la purge après P0-6 |
-| PERF-01 | Faible/Moyen | ✅ N+1 de la demande, bug d'urgence, paramètres mémorisés | ⏳ Ouvert | Report (P1-1) |
+| SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` | 🔄 PR #6 : **8/21 → 20/21** sur le catalogue réel (MySQL), pluriels et apostrophes en plus | Tolérance aux fautes (P2-1), synonymes (P0-7) |
+| SRCH-02 | Moyen | ✅ Corrigé (lot 3) | 🔄 PR #6 | — |
+| TRK-01 | Élevé | ✅ Corrigé (lot 1) | 🔄 PR #6 | — |
+| TRK-02 | Moyen | ✅ Différé, marché et pays séparés, commande de purge | 🔄 PR #6 | Planifier la purge après P0-6 |
+| PERF-01 | Faible/Moyen | ✅ N+1 de la demande, bug d'urgence, paramètres mémorisés | 🔄 PR #6, plus le N+1 des grilles produits (propre à `main`) | — |
 | QUAL-01 | Élevé | ✅ 0 avis composer et npm | ✅ En production (PR #2) | — |
 | QUAL-02 | Moyen | ✅ `ci.yml` (Pint, Larastan, 3 bases, build, audit) | ⏳ `deploy.yml` inchangé | P1-2 |
-| QUAL-03 | Moyen | ✅ Scripts de debug supprimés, `.phpunit.result.cache` dé-versionné, README réécrit | 🔄 Scripts supprimés dans la PR #5 ; **copies du serveur à supprimer à la main** | `out/` (87 Mo) : décision |
+| QUAL-03 | Moyen | ✅ Scripts de debug supprimés, `.phpunit.result.cache` dé-versionné, README réécrit | ✅ Scripts supprimés (PR #5) ; `.phpunit.result.cache` : PR #6 ; **copies du serveur à supprimer à la main** | `out/` (87 Mo) : décision |
 | QUAL-04 | Moyen | 🟡 Tracking, recherche et webhooks journalisés | ⏳ | `\|\| true` de `deploy.yml` (P1-2) |
 | ADM-01 | Moyen | ✅ Corrigé | ✅ En production (PR #2) | — |
-| ARCH-01 | Moyen | 🟡 Search → Demand par événement | ⏳ | P1-12 |
+| ARCH-01 | Moyen | 🟡 Search → Demand par événement | 🔄 PR #6 (même découplage) | P1-12 |
 | ARCH-02 | Info | Décision d'organisation | | P2-7 |
 
 **Constat ajouté pendant les corrections** :
 - Le tableau de demande comparait l'urgence **par ordre alphabétique** (`max('urgency')` : « high » < « low »). Corrigé au lot 3.
 - `migrate:from-drupal` lisait `env()`, qui renvoie `null` en production (configuration en cache). Corrigé au lot 4.
-- `deploy/README.md` citait une commande inexistante (`catalog:migrate-from-drupal`). Corrigé.
+- `deploy/README.md` citait une commande inexistante (`catalog:migrate-from-drupal`). Corrigé (vins au lot 4, `main` dans la PR #6).
+- Sur `main`, les grilles produits chargeaient l'image de la variante par défaut produit par produit (N+1), révélé par `preventLazyLoading`. Corrigé dans la PR #6.
+- Le jeu de référence de la recherche était propre aux vins. Il ne mesurait rien sur le catalogue généraliste. `main` a désormais le sien (21 requêtes réelles).

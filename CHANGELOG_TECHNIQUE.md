@@ -359,6 +359,8 @@ Suite complète : **229 tests, 565 assertions, 0 échec**, sous SQLite **et** Po
 | Lot 2 | 199 | 508 |
 | Lot 3 | 229 | 565 |
 | Lot 4 | **230** | **567** |
+| `main` après la PR #5 (lot 2) | 172 | — |
+| `main` avec la PR #6 (lot 3 et fin du lot 1) | **233** | **547** |
 
 ### Hotfixes pour `main`
 
@@ -416,4 +418,70 @@ Pour s'assurer que les tests protègent réellement, ceux-ci ont été vérifié
   - libellés de statut sur la page commande client, qui affichait des codes bruts.
 - Scripts de debug supprimés. ⚠️ Leurs copies sur le serveur restent à supprimer (`rsync` sans `--delete`).
 - **172 tests, 0 échec** sous SQLite, **MySQL 9.6** et PostgreSQL 16 ; migration réversible vérifiée sur MySQL.
-- **Non fusionnée** : la PR contient une migration exécutée en production à la fusion.
+- **Fusionnée le 04/12 à 12 h 17 et déployée** : « Deploy OK », migration `2026_12_04_000100_harden_orders_and_payments` exécutée en production (448 ms), site en 200.
+
+---
+
+## Report du lot 3 et du reste du lot 1 sur `main` — PR #6 (2026-12-05)
+
+Branche `feat/main-lot3-search-tracking`, issue d'`origin/main` après la fusion de la PR #5. Quatre commits, à relire séparément.
+
+### Ce qui est reporté
+
+- **Repris tels quels** : 27 fichiers (Behavior, Search, Demand, Commerce, Catalog, `AppServiceProvider`, `ModuleServiceProvider`, migration, deux tests), identiques à ceux de la branche d'audit. Les fichiers d'origine étaient identiques sur `main` et sur la vitrine vins avant l'audit.
+- **Fichiers adaptés** :
+  - `bootstrap/app.php` : pas de `TrustConfiguredProxies`, car `main` n'a pas de `trustProxies('*')` ;
+  - `.env.example` et `.env.production.example` : sans `TRUSTED_PROXIES` ;
+  - `public/.htaccess`, gabarit public (GA4), routes Commerce (débit des webhooks) ;
+  - back-office produit (fiche généraliste) ;
+  - `ImageVariantService` : contrôle de chemin vide conservé ;
+  - `SearchService`, contrôleurs des grilles et trois fichiers de tests (voir ci-dessous).
+- **Lot 1** : SEC-06 (uploads), SEC-07 et TRK-01 (cookie et beacon), SEC-08 (`.htaccess`), SEC-09 (débit des webhooks).
+- **Lot 3** : SRCH-01, SRCH-02, TRK-02, PERF-01, et l'abonnement Search → Demand par événement (ARCH-01).
+- `catalog:audit-html` était déjà sur `main` (PR #3), version identique : rien à reporter.
+
+### Propre à `main`
+
+- **Recherche adaptée au catalogue généraliste** :
+  - **pluriels** : « couches » trouve « Pampers Couche 4 age ». Le mot est réduit à un préfixe, si bien que le `LIKE` trouve toujours la forme saisie ;
+  - **apostrophes** : « loreal » trouve « L'Oréal », « johnson's » trouve « Johnson Baby Shampoo ». Elles sont retirées des colonnes comparées et séparent les mots de la requête ;
+  - **traits d'union** séparateurs : « apres-rasage » trouve « Après Rasage » ;
+  - synonymes comparés au singulier comme au pluriel.
+- **Jeu de référence réécrit** pour nasande.cg : `database/data/search-reference.json`, 21 requêtes réelles du catalogue (parapharmacie, beauté, bébé). Celui des vins ne mesurait rien sur `main`.
+- **N+1 des grilles produits** : `Product::primaryImage()` retombe sur l'image de la variante par défaut, qui était chargée produit par produit sur l'accueil, les catégories, les marques et la recherche. Elle est désormais préchargée (`variants.images`). Révélé par `preventLazyLoading`. Test vérifié **en échec sans le correctif**.
+- `deploy/README.md` : commandes d'exploitation documentées ; `catalog:migrate-from-drupal` corrigé en `migrate:from-drupal`.
+- `.phpunit.result.cache` retiré du dépôt (QUAL-03).
+- `migrate:from-drupal` lit son dossier d'export dans la configuration (`services.drupal.export_dir`) : `env()` était ignoré une fois la configuration en cache. Même correctif que le lot 4 côté vins.
+
+### Mesure de la recherche
+
+Catalogue : les **719 fiches publiées** de nasande.cg, récupérées depuis les pages publiques (titre, marque, catégories, sans les descriptions), puis rechargées dans des bases jetables. Je n'ai lancé **aucune recherche sur la prod**, car chaque recherche y est journalisée et alimente les signaux de demande. L'« avant » est le moteur actuel de la prod, reproduit à l'identique.
+
+| Moteur | Avant | Lot 3 reporté tel quel | Lot 3 adapté à `main` |
+|---|---|---|---|
+| MySQL 9.6 (moteur de la prod) | 8 / 21 | 13 / 20¹ | **20 / 21** |
+| PostgreSQL 16 | 2 / 21 | — | **20 / 21** |
+| SQLite | 2 / 21 | — | **20 / 21** |
+
+¹ Mesuré sur une version intermédiaire du jeu de référence (20 cas). Les échecs portaient sur les pluriels et les apostrophes.
+
+- MySQL part de plus haut grâce à sa collation, déjà insensible aux accents.
+- Seul échec restant : la faute de frappe « maybeline ». Il faut un synonyme (admin) ou Meilisearch.
+- **Temps de réponse** (MySQL, 719 produits) : 16 ms en médiane et 25 ms au pire, contre 4 ms avant. Chaque mot ajoute des sous-requêtes (marque, catégories, SKU). C'est convenable à cette taille ; au-delà de quelques milliers de produits, voir ROADMAP P2-1.
+
+### Vérifications
+
+- **233 tests, 547 assertions, 0 échec** sous SQLite, MySQL 9.6 et PostgreSQL 16. Le premier commit seul : 192 tests.
+- CI de la PR (`deploy.yml`, job de tests seulement) : verte. Les 233 tests y sont signalés en « warning » à cause de l'absence de `.env` dans ce job, un défaut antérieur (P1-2).
+- Migration `2026_12_04_000200` : rollback puis ré-exécution vérifiés sur MySQL. L'index `behavior_events.product_id` est ignoré sur MySQL, où la clé étrangère en fournit déjà un.
+- **Test de fumée** en `APP_ENV=local` (garde anti-N+1 active) sur la base MySQL jetable, avec un compte admin temporaire :
+  - pages publiques : accueil, catégorie, marque, fiches produit (URLs Drupal), recherche, suggestions, panier, sitemap ;
+  - 14 écrans de l'admin ;
+  - résultat : **200 partout, sans N+1**. Le tracking écrit `market = CG` et laisse le pays à `NULL`.
+- GD, nécessaire au ré-encodage des uploads, est déjà exigé par `deploy/README.md`. Les variantes d'images générées sur le serveur confirment sa présence.
+
+### Effets visibles après fusion
+
+- Les visiteurs reçoivent un nouvel identifiant de tracking à leur prochaine visite, une seule fois : l'ancien cookie chiffré n'est pas un UUID.
+- Les images du back-office sont ré-encodées : un GIF animé devient une image PNG fixe.
+- Les variantes ne sont plus générées pour une image de plus de 6000 px de côté (pixel bomb). Les variantes déjà présentes sur le serveur ne sont pas touchées. Au moins une image Drupal fait 6378 px de large (`1256_P1.jpg`), et ses variantes existent déjà.
