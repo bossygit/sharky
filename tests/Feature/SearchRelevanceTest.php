@@ -105,6 +105,43 @@ class SearchRelevanceTest extends TestCase
         $this->assertContains("Graham's 10 Year Old Tawny Port", app(SearchService::class)->search('portos')->pluck('title')->all());
     }
 
+    public function test_search_is_relaxed_when_no_product_contains_every_word(): void
+    {
+        $search = app(SearchService::class);
+
+        // Aucun champagne rosé au catalogue de test : avant, aucun résultat.
+        $titles = $search->search('champagne brut rose')->pluck('title')->all();
+
+        $this->assertTrue($search->lastSearchWasRelaxed());
+        // Au moins 2 mots sur 3 : le Moët (champagne + brut) passe, le Miraval (rosé seul) non.
+        $this->assertSame(['Moët & Chandon Impérial Brut'], array_slice($titles, 0, 1));
+        $this->assertNotContains('Miraval Rosé', $titles);
+    }
+
+    public function test_strict_matches_and_single_words_are_never_relaxed(): void
+    {
+        $search = app(SearchService::class);
+
+        $this->assertSame(['Moët & Chandon Impérial Brut'], $search->search('moet chandon brut')->pluck('title')->all());
+        $this->assertFalse($search->lastSearchWasRelaxed());
+
+        $this->assertCount(0, $search->search('supernatural'));
+        $this->assertFalse($search->lastSearchWasRelaxed());
+
+        $this->assertCount(0, $search->search('moet zzzz yyyy'));
+        $this->assertFalse($search->lastSearchWasRelaxed());
+    }
+
+    public function test_relaxed_search_page_says_so_and_stays_a_zero_result_search_in_the_logs(): void
+    {
+        $this->get('/recherche?q='.urlencode('champagne brut rose'))
+            ->assertOk()
+            ->assertSee('Aucun produit ne contient tous les mots')
+            ->assertSee('Moët &amp; Chandon Impérial Brut', false);
+
+        $this->assertSame(0, SearchLog::query()->where('query', 'champagne brut rose')->value('hits_count'));
+    }
+
     public function test_title_matches_rank_before_description_matches(): void
     {
         $other = Product::query()->where('title', 'Miraval Rosé')->firstOrFail();

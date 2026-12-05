@@ -26,12 +26,15 @@ class SearchController extends Controller
         $started = microtime(true);
         $products = $q !== '' ? $this->search->search($q, 48) : collect();
         $durationMs = (int) round((microtime(true) - $started) * 1000);
+        $relaxed = $q !== '' && $this->search->lastSearchWasRelaxed();
 
         // Les robots ne polluent ni les journaux de recherche ni les signaux de demande.
         if ($q !== '' && ! $this->sessions->isBot()) {
             $this->search->logSearch(
                 query: $q,
-                hitsCount: $products->count(),
+                // Résultats approchés (aucun produit ne contient tous les mots) : la recherche
+                // reste « sans résultat » pour que la demande non satisfaite soit visible.
+                hitsCount: $relaxed ? 0 : $products->count(),
                 sessionId: $this->sessions->currentId() ?? $this->sessions->resolve()->id,
                 durationMs: $durationMs,
             );
@@ -41,6 +44,7 @@ class SearchController extends Controller
             'query' => $q,
             'products' => $products,
             'count' => $products->count(),
+            'relaxed' => $relaxed,
         ]);
     }
 

@@ -35,7 +35,11 @@
                 <p><a class="link-arrow" href="{{ route('wines.index') }}">Parcourir la cave</a></p>
             </div>
         @else
-            <p class="page-hero-meta" style="color:var(--muted);">{{ $count }} résultat{{ $count > 1 ? 's' : '' }} pour « {{ $query }} »</p>
+            @if ($relaxed)
+                <p class="page-hero-meta">Aucun produit ne contient tous les mots de « {{ $query }} ». Voici les plus proches ({{ $count }}).</p>
+            @else
+                <p class="page-hero-meta" style="color:var(--muted);">{{ $count }} résultat{{ $count > 1 ? 's' : '' }} pour « {{ $query }} »</p>
+            @endif
             <div class="wine-grid" style="margin-top:1.5rem;">
                 @foreach ($products as $product)
                     @include('catalog::partials.product-card', ['product' => $product])

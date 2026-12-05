@@ -599,3 +599,24 @@ La recherche SQL ne tolère pas les fautes de frappe : seul Meilisearch le fait.
   - Migration exécutée en 3 ms. « Deploy OK », site en 200.
   - **En production, « maybeline » trouve les produits Maybelline**, dans les résultats comme dans les suggestions (contrôle fait avec un User-Agent de robot, donc non journalisé). Jeu de référence attendu : 21/21, à confirmer par `php artisan search:evaluate` sur le serveur.
 - Tests : les deux requêtes trouvent le bon produit, et échouent sans la migration. Complément d'un groupe existant, idempotence et retour arrière vérifiés. 241 tests sur la branche vins, 237 sur `main`.
+
+---
+
+## Après l'analyse GA4 : redirection, synonymes, recherche assouplie — PR #10, #11, #12 (2026-12-05)
+
+Point de départ : le rapport GA4 (90 jours), et les termes réellement recherchés relancés sur le site avec un User-Agent de robot, donc sans être journalisés. 22 termes distincts sur une cinquantaine ne donnaient aucun résultat.
+
+- **PR #10, `seo/redirect-index-php`** :
+  - Constat : `/index.php` et `/index.php/<chemin>` répondaient en 200, chacune se déclarant canonique (contenu dupliqué ; 17 vues de `/index.php` en 30 jours).
+  - Correctif : middleware global, redirection 301 vers l'adresse sans `index.php`, paramètres conservés. GET et HEAD seulement.
+  - 3 tests.
+- **PR #11, `search/ga4-typo-synonyms`** :
+  - Migration `2026_12_05_000200` : neutrogena ↔ neutrofena, posay ↔ posey, ictyane ↔ ictyqne. Même logique que `000100`.
+  - Jeu de référence nasande.cg : 24 cas.
+- **PR #12, `search/relaxed-fallback`** :
+  - Quand aucun produit ne contient tous les mots (au moins 2 mots), la recherche affiche les produits qui en contiennent au moins la moitié. Ils sont classés par nombre de mots trouvés, avec la même correspondance que la recherche stricte.
+  - La page le signale. La recherche reste journalisée avec 0 résultat, pour que la demande non satisfaite reste visible.
+  - Exemples débloqués : « Neutrogena crème pour le visage », « crème contre boutons ».
+- Les trois PR ne partagent aucun fichier. Combinées en local : 248 tests, Larastan OK. CI verte pour chacune, MySQL compris.
+- **Branche vins** : recherche assouplie reportée (même `SearchService` que la PR #12, page de résultats adaptée au thème vins). 244 tests, jeu de référence vins toujours 23/23.
+- **Hors code**, à décider côté commerce : les produits absents du catalogue mais cherchés. Supernatural (4 recherches), Avène XeraCalm (4), acide lactique (3), CeraVe (2), préservatifs (Manix, Durex) alors que Sexualité est la catégorie la plus vue, Anthelios UVMune 400, Anua, Weleda.

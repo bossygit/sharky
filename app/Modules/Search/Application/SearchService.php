@@ -42,9 +42,13 @@ class SearchService
     /** @var array<int, true> connexions SQLite sur lesquelles la fonction de normalisation est enregistrée */
     private static array $sqliteFunctionRegistered = [];
 
+    /** La dernière recherche a dû assouplir la correspondance (voir relaxedSearch). */
+    private bool $lastSearchRelaxed = false;
+
     /** @return Collection<int, Product> */
     public function search(string $query, int $limit = 24): Collection
     {
+        $this->lastSearchRelaxed = false;
         $query = mb_substr(trim($query), 0, self::MAX_QUERY_LENGTH);
         if ($query === '') {
             return Product::query()->whereRaw('1=0')->get();
@@ -67,11 +71,21 @@ class SearchService
     }
 
     /**
+     * Vrai si aucun produit ne contenait tous les mots de la dernière recherche : les résultats
+     * sont alors les produits les plus proches (voir relaxedSearch).
+     */
+    public function lastSearchWasRelaxed(): bool
+    {
+        return $this->lastSearchRelaxed;
+    }
+
+    /**
      * Recherche SQL de secours (et moteur principal quand SCOUT_DRIVER=database, cas de la prod).
      *
      * Chaque mot de la requête (hors mots vides) doit apparaître, insensible à la casse et aux
      * accents, dans le titre, la marque, une catégorie, une référence (SKU), la fiche produit
      * ou la description ; chaque mot est élargi à ses synonymes. Les jokers SQL sont échappés.
+     * Si aucun produit ne contient tous les mots, la recherche est assouplie (relaxedSearch).
      *
      * @return Collection<int, Product>
      */
@@ -82,37 +96,111 @@ class SearchService
             return Product::query()->whereRaw('1=0')->get();
         }
 
-        $title = $this->normalized('products.title');
         $builder = Product::published()->with(['brand', 'variants.images', 'images']);
-
         foreach ($terms as $term) {
-            $alternatives = array_values(array_unique(array_map(
-                fn (string $alternative) => self::stem($alternative),
-                $this->withSynonyms($term),
-            )));
+            $this->whereMatches($builder, $term);
+        }
+        $results = $this->orderByRelevance($builder, $terms)->limit($limit)->get();
 
-            $builder->where(function (Builder $match) use ($alternatives, $title) {
-                foreach ($alternatives as $alternative) {
-                    $like = '%'.$this->escapeLike($alternative).'%';
-
-                    $match->orWhereRaw("{$title} LIKE ? ESCAPE '!'", [$like])
-                        ->orWhereRaw($this->normalized('products.meta_title')." LIKE ? ESCAPE '!'", [$like])
-                        ->orWhereHas('brand', fn (Builder $q) => $q->whereRaw($this->normalized('brands.name')." LIKE ? ESCAPE '!'", [$like]))
-                        ->orWhereHas('categories', fn (Builder $q) => $q->whereRaw($this->normalized('categories.name')." LIKE ? ESCAPE '!'", [$like]))
-                        ->orWhereHas('variants', fn (Builder $q) => $q->whereRaw("LOWER(variants.sku) LIKE ? ESCAPE '!'", [$like]));
-
-                    // Fiche produit et descriptions : seulement pour des mots d'au moins 3 lettres
-                    // (évite que « p » ou « br » correspondent aux balises HTML).
-                    if (mb_strlen($alternative) >= 3) {
-                        $match->orWhereRaw($this->normalized($this->asText('products.specifications'))." LIKE ? ESCAPE '!'", [$like])
-                            ->orWhereRaw($this->normalized('products.short_description_html')." LIKE ? ESCAPE '!'", [$like])
-                            ->orWhereRaw($this->normalized('products.description_html')." LIKE ? ESCAPE '!'", [$like]);
-                    }
-                }
-            });
+        if ($results->isNotEmpty() || count($terms) < 2) {
+            return $results;
         }
 
-        // Pertinence : requête complète dans le titre, puis premier mot dans le titre, puis mise en avant.
+        return $this->relaxedSearch($terms, $limit);
+    }
+
+    /**
+     * Aucun produit ne contient tous les mots (« neutrogena crème pour le visage », « crème
+     * contre boutons ») : produits qui en contiennent au moins la moitié, classés par nombre
+     * de mots trouvés, puis par pertinence. Même correspondance que la recherche stricte, une
+     * requête par mot, seulement dans ce cas.
+     *
+     * @param  list<string>  $terms
+     * @return Collection<int, Product>
+     */
+    private function relaxedSearch(array $terms, int $limit): Collection
+    {
+        /** @var array<int, int> $matched identifiant produit => nombre de mots trouvés */
+        $matched = [];
+        foreach ($terms as $term) {
+            foreach ($this->whereMatches(Product::published(), $term)->pluck('products.id') as $id) {
+                $matched[(int) $id] = ($matched[(int) $id] ?? 0) + 1;
+            }
+        }
+
+        $minimum = (int) ceil(count($terms) / 2);
+        $matched = array_filter($matched, fn (int $count) => $count >= $minimum);
+        if ($matched === []) {
+            return Product::query()->whereRaw('1=0')->get();
+        }
+
+        // Ordre de pertinence calculé en SQL, puis tri stable par nombre de mots trouvés.
+        $ids = $this->orderByRelevance(Product::published()->whereKey(array_keys($matched)), $terms)
+            ->pluck('products.id')
+            ->map(fn ($id) => (int) $id)
+            ->sortByDesc(fn (int $id) => $matched[$id])
+            ->take($limit)
+            ->values()
+            ->all();
+        $position = array_flip($ids);
+
+        $this->lastSearchRelaxed = true;
+
+        return Product::query()
+            ->with(['brand', 'variants.images', 'images'])
+            ->whereKey($ids)
+            ->get()
+            ->sortBy(fn (Product $product) => $position[$product->id])
+            ->values();
+    }
+
+    /**
+     * Le mot, ou l'un de ses synonymes, apparaît dans le titre, la marque, une catégorie, une
+     * référence (SKU), la fiche produit ou la description.
+     *
+     * @param  Builder<Product>  $builder
+     * @return Builder<Product>
+     */
+    private function whereMatches(Builder $builder, string $term): Builder
+    {
+        $title = $this->normalized('products.title');
+        $alternatives = array_values(array_unique(array_map(
+            fn (string $alternative) => self::stem($alternative),
+            $this->withSynonyms($term),
+        )));
+
+        return $builder->where(function (Builder $match) use ($alternatives, $title) {
+            foreach ($alternatives as $alternative) {
+                $like = '%'.$this->escapeLike($alternative).'%';
+
+                $match->orWhereRaw("{$title} LIKE ? ESCAPE '!'", [$like])
+                    ->orWhereRaw($this->normalized('products.meta_title')." LIKE ? ESCAPE '!'", [$like])
+                    ->orWhereHas('brand', fn (Builder $q) => $q->whereRaw($this->normalized('brands.name')." LIKE ? ESCAPE '!'", [$like]))
+                    ->orWhereHas('categories', fn (Builder $q) => $q->whereRaw($this->normalized('categories.name')." LIKE ? ESCAPE '!'", [$like]))
+                    ->orWhereHas('variants', fn (Builder $q) => $q->whereRaw("LOWER(variants.sku) LIKE ? ESCAPE '!'", [$like]));
+
+                // Fiche produit et descriptions : seulement pour des mots d'au moins 3 lettres
+                // (évite que « p » ou « br » correspondent aux balises HTML).
+                if (mb_strlen($alternative) >= 3) {
+                    $match->orWhereRaw($this->normalized($this->asText('products.specifications'))." LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw($this->normalized('products.short_description_html')." LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw($this->normalized('products.description_html')." LIKE ? ESCAPE '!'", [$like]);
+                }
+            }
+        });
+    }
+
+    /**
+     * Pertinence : requête complète dans le titre, puis premier mot dans le titre, puis mise
+     * en avant, puis ordre alphabétique.
+     *
+     * @param  Builder<Product>  $builder
+     * @param  list<string>  $terms
+     * @return Builder<Product>
+     */
+    private function orderByRelevance(Builder $builder, array $terms): Builder
+    {
+        $title = $this->normalized('products.title');
         $stems = array_map(fn (string $term) => self::stem($term), $terms);
         $fullLike = '%'.$this->escapeLike(implode(' ', $stems)).'%';
         $firstLike = '%'.$this->escapeLike($stems[0]).'%';
@@ -120,9 +208,7 @@ class SearchService
         return $builder
             ->orderByRaw("CASE WHEN {$title} LIKE ? ESCAPE '!' THEN 0 WHEN {$title} LIKE ? ESCAPE '!' THEN 1 ELSE 2 END", [$fullLike, $firstLike])
             ->orderByDesc('featured')
-            ->orderBy('title')
-            ->limit($limit)
-            ->get();
+            ->orderBy('title');
     }
 
     /** Minuscules sans accents (« Moët » → « moet », « Côtes » → « cotes »). */
