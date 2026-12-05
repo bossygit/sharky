@@ -18,7 +18,11 @@
     @elseif ($count === 0)
         <p>Aucun résultat pour « {{ $query }} ». Essayez un autre mot-clé.</p>
     @else
-        <p class="muted">{{ $count }} résultat{{ $count > 1 ? 's' : '' }} pour « {{ $query }} »</p>
+        @if ($relaxed)
+            <p>Aucun produit ne contient tous les mots de « {{ $query }} ». Voici les plus proches ({{ $count }}).</p>
+        @else
+            <p class="muted">{{ $count }} résultat{{ $count > 1 ? 's' : '' }} pour « {{ $query }} »</p>
+        @endif
         <div class="product-grid" style="margin-top:1.5rem;">
             @foreach ($products as $product)
                 @include('catalog::partials.product-card', ['product' => $product])

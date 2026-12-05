@@ -129,6 +129,58 @@ class SearchRelevanceTest extends TestCase
         $this->assertContains('Pampers Couche 4 age', app(SearchService::class)->search('langes')->pluck('title')->all());
     }
 
+    public function test_search_is_relaxed_when_no_product_contains_every_word(): void
+    {
+        $this->product('Neutrogena Crème Mains Anti-taches', 'NEUTRO-MAINS', null, brand: 'Neutrogena');
+        $this->product('Neutrogena Hydro Boost Gel', 'NEUTRO-HYDRO', null);
+        $search = app(SearchService::class);
+
+        // « visage » n'apparaît nulle part : avant, aucun résultat.
+        $titles = $search->search('neutrogena crème pour le visage')->pluck('title')->all();
+
+        $this->assertTrue($search->lastSearchWasRelaxed());
+        // Au moins 2 mots sur 3 : le gel Neutrogena (1 mot) n'est pas proposé.
+        $this->assertSame(['Neutrogena Crème Mains Anti-taches'], $titles);
+    }
+
+    public function test_relaxed_results_are_ranked_by_number_of_matching_words(): void
+    {
+        $this->product('Neutrogena Crème Mains Anti-taches', 'NEUTRO-MAINS', null, brand: 'Neutrogena');
+        $this->product('Neutrogena Crème Mains Visage Nuit', 'NEUTRO-NUIT', null, brand: 'Neutrogena Nuit');
+
+        // 4 mots, aucun produit ne les a tous : 3 mots trouvés avant 2.
+        $titles = app(SearchService::class)->search('neutrogena creme visage zzzz')->pluck('title')->all();
+
+        $this->assertSame(['Neutrogena Crème Mains Visage Nuit', 'Neutrogena Crème Mains Anti-taches'], $titles);
+    }
+
+    public function test_strict_matches_and_single_words_are_never_relaxed(): void
+    {
+        $search = app(SearchService::class);
+
+        $this->assertSame(['Moët & Chandon Impérial Brut'], $search->search('moet chandon brut')->pluck('title')->all());
+        $this->assertFalse($search->lastSearchWasRelaxed());
+
+        $this->assertCount(0, $search->search('supernatural'));
+        $this->assertFalse($search->lastSearchWasRelaxed());
+
+        // Moins de la moitié des mots trouvés : rien plutôt que du bruit.
+        $this->assertCount(0, $search->search('moet zzzz yyyy'));
+        $this->assertFalse($search->lastSearchWasRelaxed());
+    }
+
+    public function test_relaxed_search_page_says_so_and_stays_a_zero_result_search_in_the_logs(): void
+    {
+        $this->product('Neutrogena Crème Mains Anti-taches', 'NEUTRO-MAINS', null, brand: 'Neutrogena');
+
+        $this->get('/recherche?q='.urlencode('neutrogena crème visage'))
+            ->assertOk()
+            ->assertSee('Aucun produit ne contient tous les mots')
+            ->assertSee('Neutrogena Crème Mains Anti-taches');
+
+        $this->assertSame(0, SearchLog::query()->where('query', 'neutrogena crème visage')->value('hits_count'));
+    }
+
     public function test_title_matches_rank_before_description_matches(): void
     {
         $other = Product::query()->where('title', 'Miraval Rosé')->firstOrFail();
