@@ -850,3 +850,18 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
   - **aucun lien WhatsApp** n'existe sur le site, ni dans le code ni sur les pages en ligne (accueil, fiche produit, panier) ;
   - le bouton « Ajouter au panier », le panier et le formulaire de commande restent affichés.
 - Conséquence : les visiteurs qui veulent acheter (20 sur la page de commande en 90 jours) aboutissent à un formulaire qu'ils ne peuvent pas envoyer, sans autre moyen de vous joindre depuis le site.
+
+### PR #16 : commande par WhatsApp, avec trace dans l'admin (2026-12-05)
+- Vos choix : numéro +242 06 478 14 14, trace des commandes dans l'admin, « Ajouter au panier » conservé.
+- **Client** :
+  - « Commander sur WhatsApp » sur la fiche produit (ce produit seul) et dans le panier (tous les articles) ;
+  - commande enregistrée, puis page « Dernière étape » avec le bouton vers wa.me et le message pré-rempli (numéro, articles, total, nom et adresse à compléter, lien du récapitulatif) ;
+  - `/checkout` renvoie au panier.
+- **Admin** :
+  - badge WhatsApp, et date à laquelle le client a ouvert WhatsApp ;
+  - coordonnées du client à compléter ;
+  - stock décompté à la confirmation par la boutique, et non au clic ;
+  - paiement confirmé sans identifiant obligatoire.
+- **Migration** : `channel`, `whatsapp_opened_at` ; coordonnées facultatives. Réversible, vérifiée sur SQLite avec une commande en base et sur MySQL par la CI.
+- **Tests** : 17 nouveaux (tous en échec sans le code). 305 tests au total. CI verte.
+- **Production** : aucun réglage serveur nécessaire, car le numéro est la valeur par défaut.
