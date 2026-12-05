@@ -16,13 +16,13 @@ class HomeController extends Controller
     {
         $featured = Product::published()
             ->where('featured', true)
-            ->with(['brand', 'variants', 'images'])
+            ->with(['brand', 'variants.images', 'images'])
             ->latest('published_at')
             ->limit(12)
             ->get();
 
         $latest = Product::published()
-            ->with(['brand', 'variants', 'images'])
+            ->with(['brand', 'variants.images', 'images'])
             ->latest('published_at')
             ->limit(24)
             ->get();

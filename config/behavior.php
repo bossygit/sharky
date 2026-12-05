@@ -26,6 +26,28 @@ return [
     ],
 
     /*
+    | Géographie (TRK-02) : le marché cible est une donnée de configuration ; le pays
+    | n'est enregistré que s'il est réellement connu (en-tête pays d'un CDN de confiance,
+    | ex. CF-IPCountry derrière Cloudflare). Sinon : NULL = inconnu.
+    */
+    'market' => env('BEHAVIOR_MARKET', 'CG'),
+    'geo' => [
+        'country_header' => env('BEHAVIOR_COUNTRY_HEADER'), // ex. "CF-IPCountry" ; vide = pas de détection
+    ],
+
+    /*
+    | Conservation des données comportementales (en jours) — appliquée par
+    | `php artisan behavior:prune --force`. DURÉES À VALIDER (métier + juridique) avant
+    | de planifier la commande : elle n'est pas planifiée par défaut.
+    */
+    'retention_days' => [
+        'behavior_events' => (int) env('BEHAVIOR_RETENTION_EVENTS_DAYS', 180),
+        'search_logs' => (int) env('BEHAVIOR_RETENTION_SEARCH_DAYS', 365),
+        'visitor_sessions' => (int) env('BEHAVIOR_RETENTION_SESSIONS_DAYS', 400),
+        'domain_events' => (int) env('BEHAVIOR_RETENTION_DOMAIN_EVENTS_DAYS', 365),
+    ],
+
+    /*
     | Paramètres d'URL conservés dans le tracking ; tous les autres sont retirés
     | (données personnelles, jetons, identifiants…).
     */

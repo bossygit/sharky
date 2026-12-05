@@ -28,18 +28,24 @@ class DemandCluster extends Model
         return $this->hasMany(DemandSignal::class, 'cluster_id');
     }
 
+    /** Rang d'urgence : la comparaison de chaînes (max('urgency')) classait « high » sous « low ». */
+    private const URGENCY_RANK = ['low' => 1, 'medium' => 2, 'high' => 3, 'viral' => 4];
+
+    /**
+     * Fréquence 7 jours des signaux. Utilise les signaux déjà chargés (eager loading) pour
+     * éviter une requête par cluster (PERF-01), sinon interroge la base.
+     */
     public function frequency7d(): int
     {
-        return (int) $this->signals()->sum('frequency_7d');
+        $signals = $this->relationLoaded('signals') ? $this->signals : $this->signals()->get(['frequency_7d']);
+
+        return (int) $signals->sum('frequency_7d');
     }
 
     public function urgencyScore(): int
     {
-        return match ($this->signals()->max('urgency')) {
-            'viral' => 4,
-            'high' => 3,
-            'medium' => 2,
-            default => 1,
-        };
+        $signals = $this->relationLoaded('signals') ? $this->signals : $this->signals()->get(['urgency']);
+
+        return (int) ($signals->map(fn (DemandSignal $s) => self::URGENCY_RANK[$s->urgency] ?? 1)->max() ?? 1);
     }
 }
