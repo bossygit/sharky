@@ -697,3 +697,18 @@ Produit #525, Rogé Cavaillès Savon Surgras Lait et Miel. Mêmes étapes que `E
 - Les deux fiches sont cohérentes et fidèles aux sources : description, points clés, FAQ, champs SEO.
 - **Risque** : la limite d'attente est de 60 s, et le mode actuel en prend 33 sur un produit simple.
 - **Recommandation** : une petite PR pour pouvoir désactiver le raisonnement (`NVIDIA_ENABLE_THINKING=false`). Elle remplacerait aussi le modèle par défaut inexistant et corrigerait un réglage mal rattaché : le client NVIDIA lit son nombre de tentatives dans la configuration DeepSeek.
+
+### PR #13 et raisonnement désactivé (2026-12-05, 15 h 48)
+- PR #13 fusionnée avec votre accord, puis déployée.
+  - Une première tentative de fusion a reçu une erreur 401 passagère de GitHub. La PR était restée ouverte, et le second essai a réussi.
+  - Déploiement : sauvegarde de 4,6 Mo (7 conservées), « Nothing to migrate », « Deploy OK », site en 200.
+- `.env` du serveur :
+  - sauvegarde préalable `.env.bak-20261205-thinking` ;
+  - ajout de `NVIDIA_ENABLE_THINKING=false`, seule ligne changée ;
+  - puis `config:cache` et `queue:restart`. Le cache indique `enable_thinking=false`.
+- Essai à blanc avec le client de l'application (transaction annulée), aucun jeton de raisonnement :
+
+| Produit | Temps du modèle | Jetons | Validateur |
+|---|---|---|---|
+| #525 Rogé Cavaillès Savon Surgras Lait et Miel | **4,4 s** (33 s avant) | 599 | `meta_title` > 60 caractères |
+| #218 La Roche-Posay Eau Micellaire Ultra | **2,4 s** | 379 | aucun problème |
