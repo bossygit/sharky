@@ -789,3 +789,13 @@ Sélection : GA4, fiches produits les plus vues sur 90 jours (pages `/index.php/
 | Vichy Deo Homme | `meta_title` | 60 car. |
 
 - Limite connue : la ligne « Avertissements » de la page de relecture vient de la génération (`enrichment_jobs.error`). Elle n'est pas recalculée après une modification et affiche donc encore les anciens avertissements.
+
+### Les 6 fiches approuvées et publiées (2026-12-05, 20 h 16)
+- À votre demande (« les 6 »).
+- Sauvegarde préalable : `nasande-20261205T191626Z-avant-approbation-ia.sql.gz` (4,6 Mo, 9 conservées).
+- Approbation par `ApplyEnrichmentService::approveAll()`, le même code que le bouton « Approuver » de l'admin (relecteur #1), après un contrôle : 5 brouillons par produit, tous issus des tâches #7 à #12.
+  - Résultat : 30 brouillons sur 30 et 6 tâches sur 6 approuvés.
+  - Les anciens textes restent dans `enrichment_drafts.value_current`, ce qui permet un retour fiche par fiche.
+- Le filtre HTML (SEC-03) encode l'apostrophe des descriptions en `&#039;` à l'écriture. L'affichage est normal.
+- **Pages publiques** (6 en HTTP 200) : nouveaux `<title>` et meta description en ligne, sans prix ni double encodage ; description visible.
+- **Constat** : les points clés (`features`) et la FAQ (`faqs`) sont enregistrés, mais **aucune vue publique ne les affiche** (aucune référence dans les vues du catalogue).
