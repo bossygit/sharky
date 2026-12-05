@@ -608,7 +608,7 @@ Légende :
 | DATA-02 | Moyen | ✅ Corrigé (lot 2) | ✅ En production (PR #5) | — |
 | DATA-03 | Moyen | ✅ Index ajoutés (lots 2 et 3) | ✅ Index du commerce (PR #5) ; index de date (PR #6), en production | Variante par défaut unique, `CHECK` (P1-11) |
 | DATA-04 | Faible | ⏳ Ouvert | ⏳ Ouvert | P1-10 |
-| SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` ; pluriels, apostrophes et traits d'union : 22/23 | ✅ En production (PR #6) : **8/21 → 20/21** sur le catalogue réel (MySQL), pluriels et apostrophes en plus | Tolérance aux fautes (P2-1), synonymes (P0-7) |
+| SRCH-01 | Moyen | ✅ 7/18 → 17/18 (SQLite, MySQL, PostgreSQL), bascule journalisée, `search:health` ; pluriels, apostrophes, traits d'union et synonymes de fautes : 23/23 | ✅ En production (PR #6) : **8/21 → 20/21** sur le catalogue réel (MySQL), pluriels et apostrophes en plus ; « maybeline » couvert par synonyme (PR #9) : 21/21 attendu | Tolérance aux fautes (P2-1), synonymes (P0-7) |
 | SRCH-02 | Moyen | ✅ Corrigé (lot 3) | ✅ En production (PR #6) | — |
 | TRK-01 | Élevé | ✅ Corrigé (lot 1) | ✅ En production (PR #6) | — |
 | TRK-02 | Moyen | ✅ Différé, marché et pays séparés, commande de purge | ✅ En production (PR #6) | Planifier la purge après P0-6 |

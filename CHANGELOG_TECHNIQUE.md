@@ -594,5 +594,8 @@ La recherche SQL ne tolère pas les fautes de frappe : seul Meilisearch le fait.
   - Un groupe déjà créé dans l'admin pour la marque est complété, jamais écrasé. La migration peut être relancée sans effet supplémentaire.
   - Le retour arrière ne retire que les fautes ajoutées.
 - **Vitrine vins : 22/23 → 23/23** (`search:evaluate` sur le catalogue de démonstration).
-- **nasande.cg : 20/21 → 21/21 attendu** après déploiement. Le cas « maybeline » passe dans les tests.
+- **nasande.cg** : PR #9 fusionnée avec votre accord, et déployée le 05/12 à 13 h 37.
+  - Sauvegarde préalable : 4,5 Mo, vérifiée ; 3 sauvegardes conservées.
+  - Migration exécutée en 3 ms. « Deploy OK », site en 200.
+  - **En production, « maybeline » trouve les produits Maybelline**, dans les résultats comme dans les suggestions (contrôle fait avec un User-Agent de robot, donc non journalisé). Jeu de référence attendu : 21/21, à confirmer par `php artisan search:evaluate` sur le serveur.
 - Tests : les deux requêtes trouvent le bon produit, et échouent sans la migration. Complément d'un groupe existant, idempotence et retour arrière vérifiés. 241 tests sur la branche vins, 237 sur `main`.
