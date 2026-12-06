@@ -45,7 +45,7 @@ class CartService
             ->where('status', 'active')
             ->firstOrFail();
 
-        if ($variant->stock !== null && $variant->stock < $quantity) {
+        if (! $variant->hasStockFor($quantity)) {
             throw new InvalidArgumentException('Stock insuffisant.');
         }
 
@@ -53,7 +53,7 @@ class CartService
         $existingQty = $items[$variantId]['quantity'] ?? 0;
         $newQty = $existingQty + $quantity;
 
-        if ($variant->stock !== null && $variant->stock < $newQty) {
+        if (! $variant->hasStockFor($newQty)) {
             throw new InvalidArgumentException('Stock insuffisant.');
         }
 
@@ -86,7 +86,7 @@ class CartService
         }
 
         $variant = Variant::findOrFail($variantId);
-        if ($variant->stock !== null && $variant->stock < $quantity) {
+        if (! $variant->hasStockFor($quantity)) {
             throw new InvalidArgumentException('Stock insuffisant.');
         }
 

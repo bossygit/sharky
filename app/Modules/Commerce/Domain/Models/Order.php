@@ -311,8 +311,8 @@ class Order extends Model
 
         foreach ($this->items()->whereNotNull('variant_id')->get() as $item) {
             $variant = Variant::query()->whereKey($item->variant_id)->lockForUpdate()->first();
-            if ($variant === null || $variant->stock === null) {
-                continue;
+            if ($variant === null || ! $variant->tracksStock()) {
+                continue; // stock non suivi, ou produit sur commande : rien à décompter
             }
             $reserved = Variant::query()
                 ->whereKey($variant->id)
@@ -331,7 +331,11 @@ class Order extends Model
         $this->stock_reserved_at = now();
     }
 
-    /** Restitue une seule fois le stock réservé à la commande (annulation). */
+    /**
+     * Restitue une seule fois le stock réservé à la commande (annulation). Les produits sur commande
+     * sont ignorés : rien n'avait été décompté pour eux (sauf s'ils sont passés sur commande entre la
+     * confirmation et l'annulation, cas où leur stock n'est de toute façon plus affiché).
+     */
     public function releaseStock(): void
     {
         if ($this->stock_reserved_at === null || $this->stock_released_at !== null) {
@@ -342,6 +346,7 @@ class Order extends Model
             Variant::withTrashed()
                 ->whereKey($item->variant_id)
                 ->whereNotNull('stock')
+                ->where('on_order', false)
                 ->increment('stock', (int) $item->quantity);
         }
 

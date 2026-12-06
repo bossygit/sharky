@@ -56,6 +56,7 @@ class ProductAdminService
                 'price_minor' => (int) ($data['price_minor'] ?? 0),
                 'currency_code' => 'XAF',
                 'stock' => isset($data['stock']) ? (int) $data['stock'] : null,
+                'on_order' => (bool) ($data['on_order'] ?? false),
                 'is_default' => true,
                 'status' => 'active',
             ]);
@@ -97,6 +98,10 @@ class ProductAdminService
                     'stock' => array_key_exists('stock', $data)
                         ? ($data['stock'] === null ? null : (int) $data['stock'])
                         : $variant->stock,
+                    // Absent de la requête (autre appelant que le formulaire) : état inchangé.
+                    'on_order' => array_key_exists('on_order', $data)
+                        ? (bool) $data['on_order']
+                        : $variant->on_order,
                 ]);
             }
 

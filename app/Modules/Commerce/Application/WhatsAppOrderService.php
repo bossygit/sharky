@@ -59,7 +59,7 @@ final class WhatsAppOrderService
 
                     continue;
                 }
-                if ($variant->stock !== null && $variant->stock < $quantity) {
+                if (! $variant->hasStockFor($quantity)) {
                     $problems[] = sprintf('Stock insuffisant pour « %s » (%d disponible(s)).', $title, max(0, (int) $variant->stock));
 
                     continue;

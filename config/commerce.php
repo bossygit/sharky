@@ -10,6 +10,11 @@ return [
         'fee_minor' => (int) env('COMMERCE_SHIPPING_FEE', 1500),
     ],
 
+    // Produits « sur commande » : délai par défaut, modifiable dans l'admin (Paramètres commerce).
+    'on_order' => [
+        'delay' => env('COMMERCE_ON_ORDER_DELAY', '2 à 5 jours'),
+    ],
+
     // Commandes par WhatsApp, sans paiement sur le site. Activé : boutons « Commander sur
     // WhatsApp » (fiche produit et panier), et formulaire de commande du site désactivé.
     // Numéro au format international, chiffres seuls (wa.me).

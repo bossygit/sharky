@@ -23,6 +23,7 @@ use NumberFormatter;
  * @property string $currency_code
  * @property int|null $list_price_minor
  * @property int|null $stock
+ * @property bool $on_order
  * @property int|null $weight_grams
  * @property array<string, mixed>|null $options
  * @property bool $is_default
@@ -48,6 +49,7 @@ class Variant extends Model
         'currency_code',
         'list_price_minor',
         'stock',
+        'on_order',
         'weight_grams',
         'options',
         'is_default',
@@ -60,6 +62,7 @@ class Variant extends Model
             'price_minor' => 'integer',
             'list_price_minor' => 'integer',
             'stock' => 'integer',
+            'on_order' => 'boolean',
             'weight_grams' => 'integer',
             'options' => 'array',
             'is_default' => 'boolean',
@@ -80,15 +83,45 @@ class Variant extends Model
             ->orderByPivot('position');
     }
 
+    /**
+     * « Sur commande » : se commande sans limite de stock, la boutique le fait venir après la
+     * commande (délai : CommerceSetting::onOrderDelay()). Le stock n'est alors ni vérifié ni décompté.
+     */
+    public function isOnOrder(): bool
+    {
+        return $this->status === 'active' && $this->on_order;
+    }
+
+    /** En stock à la boutique (stock positif ou non suivi), hors produits sur commande. */
     public function isInStock(): bool
     {
-        return $this->status === 'active' && ($this->stock === null || $this->stock > 0);
+        return $this->status === 'active' && ! $this->on_order && ($this->stock === null || $this->stock > 0);
+    }
+
+    /** Peut être ajouté au panier ou commandé : en stock ou sur commande. */
+    public function isOrderable(): bool
+    {
+        return $this->isOnOrder() || $this->isInStock();
+    }
+
+    /** Le stock est vérifié à la commande et décompté à la confirmation. */
+    public function tracksStock(): bool
+    {
+        return ! $this->on_order && $this->stock !== null;
+    }
+
+    public function hasStockFor(int $quantity): bool
+    {
+        return ! $this->tracksStock() || $this->stock >= $quantity;
     }
 
     public function availability(): string
     {
         if ($this->status !== 'active') {
             return 'OutOfStock';
+        }
+        if ($this->on_order) {
+            return 'BackOrder';
         }
         if ($this->stock === null) {
             return 'InStock';

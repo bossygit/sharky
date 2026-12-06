@@ -35,7 +35,7 @@ class OrderAdminController extends Controller
 
     public function show(Order $order): View
     {
-        $order->load(['items', 'payments.confirmedBy', 'user', 'statusHistory.actor']);
+        $order->load(['items.variant', 'payments.confirmedBy', 'user', 'statusHistory.actor']);
 
         $webhookEvents = PaymentWebhookEvent::query()
             ->whereIn('order_payment_id', $order->payments->pluck('id'))

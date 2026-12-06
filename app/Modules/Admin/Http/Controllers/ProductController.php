@@ -162,6 +162,7 @@ class ProductController extends Controller
             'variant_title' => ['nullable', 'string', 'max:255'],
             'price_minor' => ['required', 'integer', 'min:0'],
             'stock' => ['nullable', 'integer', 'min:0'],
+            'on_order' => ['nullable', 'boolean'],
             'images' => ['nullable', 'array', 'max:10'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120', 'dimensions:max_width=6000,max_height=6000'],
         ]);
