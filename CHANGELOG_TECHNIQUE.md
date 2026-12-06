@@ -888,3 +888,9 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
   - fiche en rupture (Avène Cleanance Gel Nettoyant) : texte « Momentanément indisponible… » et lien « Demander sur WhatsApp » vers wa.me/242064781414, message pré-rempli correct, `rel="noopener nofollow"`, événement `whatsapp_rupture` ;
   - panier, dans une session de test vidée ensuite : `whatsapp_commande`, `emplacement=panier`, valeur 47 200 XAF pour 2 unités (`articles` compte les lignes du panier, pas les unités).
 - Vérification sur le serveur (sauvegarde, migrations) non faite : accès SSH refusé par le contrôle des permissions pendant cette session. Aucune migration dans cette PR.
+
+### PR #4 fusionnée dans `feat/nasande-vins` (2026-12-06, 14 h 50)
+- Fusionnée à votre demande (commit `7548f93`) : lots 0 à 4 de l'audit sur la vitrine vins, plus les reports faits ensuite (pluriels et apostrophes, synonymes de fautes, recherche assouplie) et la documentation.
+- CI sur la branche fusionnée : tests SQLite, MySQL et PostgreSQL, Pint et Larastan, build, audit des dépendances : tout est vert.
+- nasande.cg n'est pas concerné : le déploiement Planethoster ne suit que `main`.
+- Render suit `feat/nasande-vins` : la fusion déclenche un déploiement, mais la base gratuite a expiré le 13/11 et la vitrine ne répondait déjà plus. Remise en ligne : dépend de la décision d'hébergement.
