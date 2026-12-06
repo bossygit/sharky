@@ -873,3 +873,10 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
   - panier, dans une session de test vidée ensuite : bouton WhatsApp (`/panier/whatsapp`), plus de « Passer commande », total 11 175 XAF ;
   - `/checkout` redirige vers `/panier` ;
   - configuration en cache : `whatsapp={"enabled":true,"number":"242064781414"}` ; colonne `channel` présente ; 0 commande.
+
+### PR #17 : clics WhatsApp mesurés, « Demander sur WhatsApp » en rupture (2026-12-06)
+- Ouverte, CI verte, pas encore fusionnée.
+- **Google Analytics** : événement `whatsapp_commande` (fiche produit : produit, quantité, valeur ; panier : valeur, nombre d'articles) et `whatsapp_rupture` (produit). Script chargé seulement avec Google Analytics ; « Ajouter au panier » et un formulaire invalide ne sont pas comptés ; page « Dernière étape » toujours sans Google Analytics.
+- **Produit en rupture** (6 sur 741) : bouton « Demander sur WhatsApp » avec message pré-rempli (nom du produit, lien de la fiche, sans prix) à la place de l'impasse « Indisponible ».
+- **Tests** : 7 nouveaux (4 en échec sans le code). 312 tests au total. Aucune migration, aucun réglage serveur.
+- À faire dans l'admin GA4 après déploiement : déclarer `emplacement` et `produit` comme dimensions personnalisées.
