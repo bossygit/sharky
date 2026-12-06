@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Application;
 
+use App\Modules\Commerce\Domain\Models\CommerceSetting;
 use App\Modules\Commerce\Domain\Models\Order;
 use RuntimeException;
 
@@ -17,12 +18,20 @@ final class WhatsAppOrderMessage
             '',
             'Commande '.$order->order_number,
         ];
+        $order->loadMissing('items.variant');
+        $onOrder = false;
         foreach ($order->items as $item) {
-            $lines[] = sprintf('- %s × %d : %s', $item->title, $item->quantity, $this->money($item->line_total_minor));
+            // État actuel du produit : le message est rédigé au moment où la commande est préparée.
+            $itemOnOrder = $item->variant?->isOnOrder() ?? false;
+            $onOrder = $onOrder || $itemOnOrder;
+            $lines[] = sprintf('- %s × %d : %s%s', $item->title, $item->quantity, $this->money($item->line_total_minor), $itemOnOrder ? ' (sur commande)' : '');
         }
         $lines[] = 'Sous-total : '.$this->money($order->subtotal_minor);
         $lines[] = sprintf('Livraison (%s) : %s', $order->delivery_city, $this->money($order->shipping_minor));
         $lines[] = 'Total : '.$this->money($order->total_minor);
+        if ($onOrder) {
+            $lines[] = 'Produits sur commande : livraison sous '.CommerceSetting::onOrderDelay().'.';
+        }
         $lines[] = '';
         // Invite le client à donner d'emblée ce qu'il faut pour livrer.
         $lines[] = 'Mon nom : ';

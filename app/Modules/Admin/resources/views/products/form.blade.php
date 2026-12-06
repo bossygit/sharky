@@ -75,6 +75,13 @@
                            value="{{ old('stock', $variant?->stock) }}" placeholder="Vide = non suivi">
                 </div>
             </div>
+            <input type="hidden" name="on_order" value="0">
+            <label><input type="checkbox" name="on_order" value="1" @checked(old('on_order', $variant?->on_order ?? false)) aria-describedby="on_order_help"> Sur commande</label>
+            <p class="muted" id="on_order_help">
+                Le client peut le commander même sans stock : vous le faites venir après sa commande, livraison sous {{ \App\Modules\Commerce\Domain\Models\CommerceSetting::onOrderDelay() }}
+                (délai modifiable dans Paramètres commerce). Le stock n'est alors ni vérifié ni décompté.
+                Décochez quand vous avez le produit en boutique, avec son stock.
+            </p>
             <div class="row">
                 <div>
                     <label for="sku">SKU</label>

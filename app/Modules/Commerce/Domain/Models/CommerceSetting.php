@@ -43,4 +43,14 @@ class CommerceSetting extends Model
             ? (int) $stored
             : (int) config('commerce.delivery.fee_minor', 1500);
     }
+
+    /** Délai des produits sur commande, à lire après « livraison sous » (ex. « 2 à 5 jours »). */
+    public static function onOrderDelay(): string
+    {
+        $stored = self::getValue('on_order_delay');
+
+        return is_string($stored) && trim($stored) !== ''
+            ? trim($stored)
+            : (string) config('commerce.on_order.delay', '2 à 5 jours');
+    }
 }

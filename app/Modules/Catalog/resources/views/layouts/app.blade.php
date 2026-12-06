@@ -211,6 +211,10 @@
         .product-meta .price-block { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; font-size: 1.9rem; color: var(--ink); font-weight: 700; margin: 1.25rem 0; }
         .badge { display: inline-block; padding: .2rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: var(--mist); color: var(--wa); }
         .badge.out { background: var(--danger-bg); color: var(--danger); }
+        .badge.on-order { background: var(--foam); color: var(--ink); box-shadow: inset 0 0 0 1px var(--surf); }
+        .lead-time { display: flex; gap: .5rem; align-items: flex-start; margin: 0 0 1rem; padding: .75rem .9rem; border-radius: 12px; background: var(--mist); color: var(--ink); font-size: .95rem; }
+        .lead-time svg { flex: none; margin-top: .15rem; color: var(--deep); }
+        .lead-time strong { font-weight: 700; white-space: nowrap; }
         .buy-form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
         .buy-form .qty { display: flex; align-items: center; gap: .6rem; flex-basis: 100%; }
         .buy-form .qty input { width: 4.5rem; text-align: center; }
@@ -241,6 +245,7 @@
         .cart-table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; }
         .cart-table th { text-align: left; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: .5rem .5rem .75rem; border-bottom: 1px solid var(--line); }
         .cart-table td { padding: .9rem .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+        .cart-table .line-note { display: block; margin-top: .2rem; font-size: .82rem; font-weight: 400; color: var(--muted); }
         .cart-table input[type="number"] { width: 4.5rem; }
         .cart-summary { max-width: 400px; margin-left: auto; padding: 1.5rem; border-radius: var(--r-lg); background: var(--foam); }
         .cart-summary p { margin: 0 0 .5rem; }

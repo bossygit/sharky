@@ -40,6 +40,9 @@
                 @else
                     pas encore décompté. Il le sera quand vous confirmerez la commande (nouveau statut ou paiement confirmé).
                 @endif
+                @if ($order->items->contains(fn ($item) => $item->variant?->isOnOrder()))
+                    Les articles <strong>sur commande</strong> ne décomptent pas de stock : faites-les venir avant de confirmer la livraison au client.
+                @endif
             </p>
         @endif
         <p><strong>Adresse :</strong> {{ $order->delivery_address_text ?? 'à compléter' }}, {{ $order->delivery_city }}</p>
@@ -50,7 +53,12 @@
             <tbody>
             @foreach ($order->items as $item)
                 <tr>
-                    <td>{{ $item->title }}</td>
+                    <td>
+                        {{ $item->title }}
+                        @if ($item->variant?->isOnOrder())
+                            <span class="badge">sur commande</span>
+                        @endif
+                    </td>
                     <td>{{ $item->sku }}</td>
                     <td>{{ $item->quantity }}</td>
                     <td>{{ number_format($item->line_total_minor, 0, ',', ' ') }} XAF</td>

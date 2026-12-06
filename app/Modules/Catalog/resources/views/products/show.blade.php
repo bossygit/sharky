@@ -95,14 +95,24 @@
                     <meta itemprop="priceCurrency" content="{{ $variant->currency_code }}">
                     <meta itemprop="availability" content="https://schema.org/{{ $variant->availability() }}">
                     <meta itemprop="url" content="{{ url($product->canonical_path) }}">
-                    @if ($variant->isInStock())
+                    @if ($variant->isOnOrder())
+                        <span class="badge on-order">Sur commande</span>
+                    @elseif ($variant->isInStock())
                         <span class="badge">En stock</span>
                     @else
                         <span class="badge out">Indisponible</span>
                     @endif
                 </div>
 
-                @if ($variant->isInStock())
+                @if ($variant->isOnOrder())
+                    {{-- Catalogue sans stock propre : la boutique fait venir le produit après la commande. --}}
+                    <p class="lead-time">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                        <span>Nous le faisons venir pour vous&nbsp;: livraison sous <strong>{{ \App\Modules\Commerce\Domain\Models\CommerceSetting::onOrderDelay() }}</strong>{{ config('commerce.whatsapp.enabled') ? ', après confirmation de la disponibilité sur WhatsApp' : '' }}.</span>
+                    </p>
+                @endif
+
+                @if ($variant->isOrderable())
                     <form method="POST" action="{{ route('cart.add') }}" class="buy-form">
                         @csrf
                         <input type="hidden" name="variant_id" value="{{ $variant->id }}">

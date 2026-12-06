@@ -14,9 +14,10 @@
         $sampleable = function ($p) {
             $v = $p->variants->firstWhere('is_default', true) ?? $p->variants->first();
 
-            return $v !== null && $v->price_minor > 0 && $v->isInStock();
+            return $v !== null && $v->price_minor > 0 && $v->isOrderable();
         };
         $sample = $featured->first($sampleable) ?? $latest->first($sampleable);
+        $sampleVariant = $sample ? ($sample->variants->firstWhere('is_default', true) ?? $sample->variants->first()) : null;
     @endphp
 
     <section class="hero">
@@ -53,7 +54,7 @@
                     <p class="bubble out">
                         Bonjour nasande.cg, je souhaite passer cette commande&nbsp;:<br>
                         @if ($sample)
-                            – {{ $sample->title }} × 1&nbsp;: {{ $sample->formattedPrice() }}<br>
+                            – {{ $sample->title }} × 1&nbsp;: {{ $sample->formattedPrice() }}{{ $sampleVariant?->isOnOrder() ? ' (sur commande)' : '' }}<br>
                         @endif
                         <span class="field">Mon nom&nbsp;:</span><br>
                         <span class="field">Quartier et adresse de livraison&nbsp;:</span>

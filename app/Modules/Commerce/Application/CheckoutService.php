@@ -191,7 +191,7 @@ class CheckoutService
 
                 continue;
             }
-            if ($variant->stock !== null && $variant->stock < $item['quantity']) {
+            if (! $variant->hasStockFor((int) $item['quantity'])) {
                 $problems[] = sprintf('Stock insuffisant pour « %s » (%d disponible(s)).', $item['title'], max(0, (int) $variant->stock));
 
                 continue;
@@ -207,7 +207,7 @@ class CheckoutService
                 'title' => (string) $product->title,
                 'quantity' => (int) $item['quantity'],
                 'unit_price_minor' => (int) $variant->price_minor,
-                'tracks_stock' => $variant->stock !== null,
+                'tracks_stock' => $variant->tracksStock(),
             ];
         }
 

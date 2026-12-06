@@ -26,7 +26,12 @@
             <tbody>
             @foreach ($lines as $line)
                 <tr>
-                    <td>{{ $line['item']['title'] }}</td>
+                    <td>
+                        {{ $line['item']['title'] }}
+                        @if ($line['variant']?->isOnOrder())
+                            <span class="line-note">Sur commande · livraison sous {{ \App\Modules\Commerce\Domain\Models\CommerceSetting::onOrderDelay() }}</span>
+                        @endif
+                    </td>
                     <td>{{ number_format($line['item']['price_minor'], 0, ',', ' ') }} XAF</td>
                     <td>
                         <form method="POST" action="{{ route('cart.update', $line['item']['variant_id']) }}" class="qty-form">

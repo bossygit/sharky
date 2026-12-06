@@ -14,7 +14,8 @@
         @else
             <span class="no-image" aria-hidden="true">nasande</span>
         @endif
-        @if ($defaultVariant && ! $defaultVariant->isInStock())
+        {{-- Sur commande : pas d'étiquette sur les cartes (la fiche donne le délai avant de commander). --}}
+        @if ($defaultVariant && ! $defaultVariant->isOrderable())
             <span class="tag-out">Indisponible</span>
         @endif
     </a>
