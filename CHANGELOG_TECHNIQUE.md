@@ -894,3 +894,26 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
 - CI sur la branche fusionnée : tests SQLite, MySQL et PostgreSQL, Pint et Larastan, build, audit des dépendances : tout est vert.
 - nasande.cg n'est pas concerné : le déploiement Planethoster ne suit que `main`.
 - Render suit `feat/nasande-vins` : la fusion déclenche un déploiement, mais la base gratuite a expiré le 13/11 et la vitrine ne répondait déjà plus. Remise en ligne : dépend de la décision d'hébergement.
+
+## Design de la vitrine
+
+### PR #18 : nouvelle identité, Aqua Splash et Surf Spray (2026-12-06)
+- Ouverte, CI verte, pas encore fusionnée.
+- Vos consignes : inspiration du thème « Organic Beauty Store » (rien n'en est copié) et palette PANTONE 14-4812 Aqua Splash (#85CED1) et 14-4807 Surf Spray (#B4C8C2).
+- **Palette** :
+  - les deux Pantone servent de fonds et d'accents ;
+  - le texte et les boutons prennent des teintes profondes de la même famille (contraste de 5,9:1 à 12,6:1).
+- **Typographie** : titres en Bodoni Moda (OFL, 32 Ko, hébergée sur le site, compatible avec la CSP actuelle).
+- **Pages** :
+  - en-tête avec bandeau WhatsApp ;
+  - accueil avec une conversation WhatsApp d'exemple (vrai produit en stock, prix du jour) ;
+  - index des rayons de A à Z ;
+  - cartes sans bordure ;
+  - 2 colonnes sur mobile (accueil mobile de 20 300 à 9 700 px de haut) ;
+  - nouvelles fiche produit, panier, listes et pied de page.
+- **Corrections** : marge horizontale perdue sur mobile (5 pages), classe `.muted` jamais stylée.
+- Nouvel événement Google Analytics `whatsapp_contact`.
+- **Tests** : 7 nouveaux, 319 au total. Captures bureau et mobile sur une copie locale avec de vrais produits ; aucun débordement à 320, 390 et 768 px.
+- **Données relevées en production**, hors PR :
+  - Mustela Eau Nettoyante Sans Rinsage 300ml à 0 FCFA ;
+  - des noms de produits enregistrés comme marques.
