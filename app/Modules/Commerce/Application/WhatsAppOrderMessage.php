@@ -54,6 +54,22 @@ final class WhatsAppOrderMessage
         return $this->link($this->productRequestText($title, $productUrl));
     }
 
+    /** Lien de contact général (bandeau du site), sans message pré-rempli. */
+    public function contactUrl(): string
+    {
+        return 'https://wa.me/'.$this->number();
+    }
+
+    /** Numéro lisible : « 242064781414 » → « +242 06 478 14 14 » (format congolais), sinon « +chiffres ». */
+    public function displayNumber(): string
+    {
+        $number = $this->number();
+
+        return preg_match('/^(242)(\d{2})(\d{3})(\d{2})(\d{2})$/', $number, $m) === 1
+            ? sprintf('+%s %s %s %s %s', $m[1], $m[2], $m[3], $m[4], $m[5])
+            : '+'.$number;
+    }
+
     private function link(string $text): string
     {
         return 'https://wa.me/'.$this->number().'?text='.rawurlencode($text);

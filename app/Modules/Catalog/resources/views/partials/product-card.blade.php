@@ -2,6 +2,7 @@
     /** @var \App\Modules\Catalog\Domain\Models\Product $product */
     $img = $product->primaryImage();
     $price = $product->formattedPrice();
+    $defaultVariant = $product->variants->firstWhere('is_default', true) ?? $product->variants->first();
 @endphp
 <article class="product-card" itemscope itemtype="https://schema.org/Product">
     <a href="{{ $product->canonical_path }}" class="thumb" aria-label="{{ $product->title }}">
@@ -11,7 +12,10 @@
                  loading="lazy" decoding="async" itemprop="image"
                  width="{{ $img->width ?: 320 }}" height="{{ $img->height ?: 320 }}">
         @else
-            <div aria-hidden="true" style="color: var(--c-muted); font-size: .9rem;">Pas d'image</div>
+            <span class="no-image" aria-hidden="true">nasande</span>
+        @endif
+        @if ($defaultVariant && ! $defaultVariant->isInStock())
+            <span class="tag-out">Indisponible</span>
         @endif
     </a>
     <div class="body">

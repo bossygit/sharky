@@ -3,7 +3,7 @@
 @section('title', ($query ? 'Recherche : '.$query : 'Recherche').' | '.config('app.name'))
 
 @section('content')
-<section class="container" style="padding:2rem 0;">
+<section class="container page">
     <h1>Recherche</h1>
 
     <form method="GET" action="{{ route('search') }}" role="search" style="margin:1rem 0;">

@@ -3,23 +3,25 @@
 @section('title', 'Panier | '.config('app.name'))
 
 @section('content')
-<section class="container" style="padding:2rem 0;">
+<section class="container page">
     <h1>Votre panier</h1>
 
     @if (session('success'))
-        <p style="color:var(--c-success);">{{ session('success') }}</p>
+        <p class="notice">{{ session('success') }}</p>
     @endif
     @if (session('error'))
-        <p style="color:var(--c-danger);">{{ session('error') }}</p>
+        <p class="notice notice-error">{{ session('error') }}</p>
     @endif
 
     @if (($lines ?? []) === [] && ($items ?? []) === [])
-        <p>Votre panier est vide.</p>
-        <a href="{{ route('home') }}">Continuer vos achats</a>
+        <div class="empty-state">
+            <p>Votre panier est vide.</p>
+            <a class="btn" href="{{ route('home') }}">Voir les produits</a>
+        </div>
     @else
-        <table style="width:100%; margin:1.5rem 0;">
+        <table class="cart-table">
             <thead>
-                <tr><th>Produit</th><th>Prix</th><th>Qté</th><th>Total</th><th></th></tr>
+                <tr><th>Produit</th><th>Prix</th><th>Quantité</th><th>Total</th><th><span class="sr-only">Retirer</span></th></tr>
             </thead>
             <tbody>
             @foreach ($lines as $line)
@@ -27,17 +29,18 @@
                     <td>{{ $line['item']['title'] }}</td>
                     <td>{{ number_format($line['item']['price_minor'], 0, ',', ' ') }} XAF</td>
                     <td>
-                        <form method="POST" action="{{ route('cart.update', $line['item']['variant_id']) }}">
+                        <form method="POST" action="{{ route('cart.update', $line['item']['variant_id']) }}" class="qty-form">
                             @csrf @method('PATCH')
-                            <input type="number" name="quantity" value="{{ $line['item']['quantity'] }}" min="0" max="99" style="width:4rem;">
-                            <button type="submit" class="btn" style="margin-left:.25rem;">OK</button>
+                            <label class="sr-only" for="qty-{{ $line['item']['variant_id'] }}">Quantité de {{ $line['item']['title'] }}</label>
+                            <input id="qty-{{ $line['item']['variant_id'] }}" type="number" name="quantity" value="{{ $line['item']['quantity'] }}" min="0" max="99">
+                            <button type="submit" class="btn">Mettre à jour</button>
                         </form>
                     </td>
                     <td>{{ number_format($line['item']['price_minor'] * $line['item']['quantity'], 0, ',', ' ') }} XAF</td>
                     <td>
                         <form method="POST" action="{{ route('cart.remove', $line['item']['variant_id']) }}">
                             @csrf @method('DELETE')
-                            <button type="submit" style="color:var(--c-danger); background:none; border:0; cursor:pointer;">Retirer</button>
+                            <button type="submit" class="link-danger">Retirer</button>
                         </form>
                     </td>
                 </tr>
@@ -45,22 +48,23 @@
             </tbody>
         </table>
 
-        <div style="max-width:360px; margin-left:auto;">
+        <div class="cart-summary">
             <p>Sous-total : <strong>{{ number_format($subtotal, 0, ',', ' ') }} XAF</strong></p>
             <p>Livraison (Brazzaville) : <strong>{{ number_format($shipping, 0, ',', ' ') }} XAF</strong></p>
-            <p style="font-size:1.25rem;">Total : <strong>{{ number_format($total, 0, ',', ' ') }} XAF</strong></p>
+            <p class="cart-total">Total : <strong>{{ number_format($total, 0, ',', ' ') }} XAF</strong></p>
             @if (config('commerce.whatsapp.enabled'))
-                <form method="POST" action="{{ route('whatsapp.order.cart') }}" style="margin-top:1rem;">
+                <form method="POST" action="{{ route('whatsapp.order.cart') }}">
                     @csrf
                     <button type="submit" class="btn-whatsapp btn-whatsapp-lg"
                             data-ga-event="whatsapp_commande"
                             data-ga-params="{{ json_encode(['emplacement' => 'panier', 'value' => $subtotal, 'currency' => 'XAF', 'articles' => count($lines)]) }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20Z"/></svg>
                         Commander sur WhatsApp
                     </button>
                 </form>
-                <p class="muted" style="margin-top:.5rem;">Vous convenez avec nous de la livraison et du paiement (à la livraison ou par Mobile Money) sur WhatsApp. Rien n'est payé sur le site.</p>
+                <p class="muted cart-note">Vous convenez avec nous de la livraison et du paiement (à la livraison ou par Mobile Money) sur WhatsApp. Rien n'est payé sur le site.</p>
             @else
-                <a href="{{ route('checkout.show') }}" style="display:inline-block; margin-top:1rem; padding:.75rem 1.25rem; background:var(--c-primary); color:#fff; border-radius:8px;">Passer commande</a>
+                <a href="{{ route('checkout.show') }}" class="btn btn-lg">Passer commande</a>
             @endif
         </div>
     @endif
