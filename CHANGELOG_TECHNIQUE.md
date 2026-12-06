@@ -925,3 +925,18 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
   - polices servies en `font/woff2` (15 et 17 Ko), compatibles avec la CSP (`font-src 'self'`) ; nouveau favicon servi ;
   - accueil : conversation d'exemple avec un produit en stock (Rogé Cavaillès, 3 900 FCFA), 2 liens de contact WhatsApp, index de 47 rayons ;
   - captures sur bureau (1 440 px) et mobile (390 px) identiques à l'aperçu : police Bodoni chargée, aucun débordement horizontal, aucune erreur dans la console.
+
+## Catalogue et approvisionnement
+
+### PR #19 : état « Sur commande » (2026-12-06)
+- Ouverte, CI verte (SQLite et MySQL, dont `migrate:refresh`), pas encore fusionnée.
+- **Contexte** : fin du partenariat avec la parapharmacie qui fournissait la plupart des produits. Les stocks du site sont les siens, et le site affichait « En stock » des produits que la boutique n'a pas. Vous avez choisi l'option « Sur commande ».
+- **Modèle** : `variants.on_order`. Un produit sur commande se commande sans limite de stock. Le stock n'est ni vérifié (panier, commande WhatsApp, commande du site), ni décompté à la confirmation, ni restitué à l'annulation. `availability()` renvoie `BackOrder`.
+- **Migration** : tout produit affiché « En stock » (actif, stock positif ou non suivi) passe « Sur commande » ; les ruptures restent des ruptures. Les valeurs de stock ne sont pas touchées, donc la migration est réversible.
+- **Vitrine** :
+  - fiche : pastille et encadré « livraison sous 2 à 5 jours, après confirmation de la disponibilité sur WhatsApp » ;
+  - panier : mention sous l'article ;
+  - message WhatsApp : « (sur commande) » sur la ligne et délai après le total ;
+  - cartes : pas d'étiquette.
+- **Admin** : case « Sur commande » sur la fiche produit ; délai dans Paramètres commerce (`on_order_delay`, défaut `COMMERCE_ON_ORDER_DELAY` = « 2 à 5 jours ») ; articles à faire venir signalés sur la page d'une commande.
+- **Tests** : 8 nouveaux, 327 au total. Rendu vérifié sur une copie locale après migration.
