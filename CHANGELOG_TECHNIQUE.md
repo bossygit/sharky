@@ -940,3 +940,13 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
   - cartes : pas d'étiquette.
 - **Admin** : case « Sur commande » sur la fiche produit ; délai dans Paramètres commerce (`on_order_delay`, défaut `COMMERCE_ON_ORDER_DELAY` = « 2 à 5 jours ») ; articles à faire venir signalés sur la page d'une commande.
 - **Tests** : 8 nouveaux, 327 au total. Rendu vérifié sur une copie locale après migration.
+
+### PR #19 en production (2026-12-06, 17 h)
+- Fusionnée avec votre accord (commit `3850c2a`). Workflow réussi : tests SQLite et MySQL, audit, build, déploiement.
+- **Déploiement** : sauvegarde de la base avant tout changement (`nasande-20261206T155814Z-3850c2a.sql.gz`, 4,6 Mo), puis migration `2026_12_06_000100_add_on_order_to_variants` appliquée (232 ms).
+- **Vérifications en ligne** (user-agent de robot, Google Analytics bloqué pendant les captures) :
+  - sur les 28 fiches liées depuis l'accueil, 27 affichent « Sur commande » ; Pur Beurre de Karité SINA, déjà en rupture, reste « Indisponible » ;
+  - fiche Vichy Deo Homme : encadré « livraison sous 2 à 5 jours, après confirmation de la disponibilité sur WhatsApp », les deux boutons de commande, données structurées `BackOrder` ;
+  - accueil : exemple « Rogé Cavaillès … 3 900 FCFA (sur commande) » ;
+  - panier : ajout de 3 unités accepté, mention « Sur commande · livraison sous 2 à 5 jours » (panier de session seulement, aucune commande créée) ;
+  - captures bureau et mobile : aucun débordement, aucune erreur dans la console.
