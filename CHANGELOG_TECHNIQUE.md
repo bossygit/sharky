@@ -880,3 +880,11 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
 - **Produit en rupture** (6 sur 741) : bouton « Demander sur WhatsApp » avec message pré-rempli (nom du produit, lien de la fiche, sans prix) à la place de l'impasse « Indisponible ».
 - **Tests** : 7 nouveaux (4 en échec sans le code). 312 tests au total. Aucune migration, aucun réglage serveur.
 - À faire dans l'admin GA4 après déploiement : déclarer `emplacement` et `produit` comme dimensions personnalisées.
+
+### PR #17 en production (2026-12-06, 12 h 25)
+- Fusionnée avec votre accord (commit `5d90a9a`). Workflow : tests SQLite et MySQL, audit, build, puis « Deploy to production » réussis ; vérification automatique `/up`, `/` et `/recherche` en HTTP 200.
+- **Vérifications sur les pages publiques**, avec un user-agent de robot (non suivi par le tracking) et sans créer de commande :
+  - fiche en stock (A-Derma Baume Emollient 400ml) : bouton « Commander sur WhatsApp » avec `whatsapp_commande`, `emplacement=fiche_produit`, prix unitaire 23 600 ; script de suivi présent avec Google Analytics ;
+  - fiche en rupture (Avène Cleanance Gel Nettoyant) : texte « Momentanément indisponible… » et lien « Demander sur WhatsApp » vers wa.me/242064781414, message pré-rempli correct, `rel="noopener nofollow"`, événement `whatsapp_rupture` ;
+  - panier, dans une session de test vidée ensuite : `whatsapp_commande`, `emplacement=panier`, valeur 47 200 XAF pour 2 unités (`articles` compte les lignes du panier, pas les unités).
+- Vérification sur le serveur (sauvegarde, migrations) non faite : accès SSH refusé par le contrôle des permissions pendant cette session. Aucune migration dans cette PR.
