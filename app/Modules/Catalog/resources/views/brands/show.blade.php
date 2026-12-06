@@ -13,13 +13,13 @@
 @endsection
 
 @section('content')
-    <section class="container" style="padding: 2rem 0;">
-        <header style="margin-bottom: 2rem;">
+    <section class="container page">
+        <header class="listing-head">
             <h1>{{ $brand->name }}</h1>
             @if ($brand->description)
-                <div style="color: var(--c-muted);">{!! $brand->description !!}</div>
+                <div class="muted listing-desc">{!! $brand->description !!}</div>
             @endif
-            <p style="color: var(--c-muted); font-size: .9rem;">{{ $products->total() }} produit{{ $products->total() > 1 ? 's' : '' }}</p>
+            <p class="listing-count">{{ $products->total() }} produit{{ $products->total() > 1 ? 's' : '' }}</p>
         </header>
 
         @if ($products->isEmpty())

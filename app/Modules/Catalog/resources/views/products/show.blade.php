@@ -47,6 +47,7 @@
 
         <div class="product-gallery">
             @if ($primaryImage)
+                <div class="gallery-main">
                 <img src="{{ $primaryImage->url }}"
                      srcset="{{ $primaryImage->srcset() }}"
                      sizes="{{ $primaryImage->sizes('detail') }}"
@@ -54,14 +55,14 @@
                      width="{{ $primaryImage->width ?: 600 }}"
                      height="{{ $primaryImage->height ?: 600 }}"
                      itemprop="image" fetchpriority="high">
+                </div>
             @endif
             @if ($images->count() > 1)
-                <div class="thumbs" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-top: .5rem;">
+                <div class="thumbs">
                     @foreach ($images->take(8) as $img)
-                        <img src="{{ $img->url }}" srcset="{{ $img->srcset() }}" sizes="120px"
+                        <span class="thumb-frame"><img src="{{ $img->url }}" srcset="{{ $img->srcset() }}" sizes="120px"
                              alt="{{ $img->alt_text ?: $product->title }}"
-                             loading="lazy" decoding="async"
-                             style="aspect-ratio: 1; object-fit: contain; background: #fafafa; border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: .25rem;">
+                             loading="lazy" decoding="async"></span>
                     @endforeach
                 </div>
             @endif
@@ -77,7 +78,7 @@
             <h1 itemprop="name">{{ $product->title }}</h1>
 
             @if ($variant && $variant->sku)
-                <p style="color: var(--c-muted); font-size: .9rem;">
+                <p class="muted sku">
                     Référence : <span itemprop="sku">{{ $variant->sku }}</span>
                 </p>
             @endif
@@ -102,25 +103,34 @@
                 </div>
 
                 @if ($variant->isInStock())
-                    <form method="POST" action="{{ route('cart.add') }}" style="margin-top:1rem;">
+                    <form method="POST" action="{{ route('cart.add') }}" class="buy-form">
                         @csrf
                         <input type="hidden" name="variant_id" value="{{ $variant->id }}">
-                        <label for="qty" style="font-size:.9rem;">Quantité</label>
-                        <input id="qty" type="number" name="quantity" value="1" min="1" max="99" style="width:4rem; margin:0 .5rem;">
-                        <button type="submit" style="padding:.65rem 1.25rem; background:var(--c-primary); color:#fff; border:0; border-radius:8px; cursor:pointer;">
+                        <div class="qty">
+                            <label for="qty">Quantité</label>
+                            <input id="qty" type="number" name="quantity" value="1" min="1" max="99">
+                        </div>
+                        <button type="submit" class="btn btn-lg">
                             Ajouter au panier
                         </button>
                         @if (config('commerce.whatsapp.enabled'))
                             {{-- Même formulaire (produit et quantité) : la commande part sur WhatsApp. --}}
                             {{-- data-ga-* : clic compté dans Google Analytics (script du layout), valeur = prix × quantité. --}}
-                            <button type="submit" formaction="{{ route('whatsapp.order.product') }}" class="btn-whatsapp"
+                            <button type="submit" formaction="{{ route('whatsapp.order.product') }}" class="btn-whatsapp btn-whatsapp-lg"
                                     data-ga-event="whatsapp_commande"
                                     data-ga-params="{{ json_encode(['emplacement' => 'fiche_produit', 'produit' => $product->title, 'currency' => $variant->currency_code]) }}"
                                     data-ga-unit-value="{{ $variant->price_minor }}">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20Z"/></svg>
                                 Commander sur WhatsApp
                             </button>
                         @endif
                     </form>
+                    @if (config('commerce.whatsapp.enabled'))
+                        <p class="buy-note">
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                            <span>Rien n'est payé sur le site&nbsp;: vous convenez avec nous de la livraison et du paiement (à la livraison ou par Mobile Money) sur WhatsApp.</span>
+                        </p>
+                    @endif
                 @elseif (config('commerce.whatsapp.enabled'))
                     {{-- Rupture : plutôt qu'une impasse, une conversation (commande possible, retour en stock, équivalent). --}}
                     @inject('whatsAppMessage', \App\Modules\Commerce\Application\WhatsAppOrderMessage::class)
@@ -130,6 +140,7 @@
                            href="{{ $whatsAppMessage->productRequestUrl($product->title, url($product->canonical_path)) }}"
                            data-ga-event="whatsapp_rupture"
                            data-ga-params="{{ json_encode(['produit' => $product->title]) }}">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20Z"/></svg>
                             Demander sur WhatsApp
                         </a>
                     </div>
@@ -137,7 +148,7 @@
             @endif
 
             @if ($product->description_html)
-                <section style="margin-top: 2rem;">
+                <section class="product-description">
                     <h2>Description</h2>
                     <div class="long-description">
                         {!! $product->description_html !!}
@@ -158,7 +169,7 @@
             @endif
 
             @if ($product->categories->isNotEmpty())
-                <p style="margin-top: 1.5rem; color: var(--c-muted); font-size: .9rem;">
+                <p class="muted product-cats">
                     Catégories :
                     @foreach ($product->categories as $c)
                         <a href="/product/{{ $c->slug }}">{{ $c->name }}</a>{{ ! $loop->last ? ', ' : '' }}

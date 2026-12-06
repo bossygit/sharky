@@ -3,7 +3,7 @@
 @section('title', 'Checkout | '.config('app.name'))
 
 @section('content')
-<section class="container" style="padding:2rem 0; max-width:720px;">
+<section class="container" style="padding-block:2rem; max-width:720px;">
     <h1>Finaliser la commande</h1>
     <p class="muted">Livraison à {{ $deliveryCity }} uniquement.</p>
 
