@@ -52,7 +52,11 @@
             @if (config('commerce.whatsapp.enabled'))
                 <form method="POST" action="{{ route('whatsapp.order.cart') }}" style="margin-top:1rem;">
                     @csrf
-                    <button type="submit" class="btn-whatsapp btn-whatsapp-lg">Commander sur WhatsApp</button>
+                    <button type="submit" class="btn-whatsapp btn-whatsapp-lg"
+                            data-ga-event="whatsapp_commande"
+                            data-ga-params="{{ json_encode(['emplacement' => 'panier', 'value' => $subtotal, 'currency' => 'XAF', 'articles' => count($lines)]) }}">
+                        Commander sur WhatsApp
+                    </button>
                 </form>
                 <p class="muted" style="margin-top:.5rem;">Vous convenez avec nous de la livraison et du paiement (à la livraison ou par Mobile Money) sur WhatsApp. Rien n'est payé sur le site.</p>
             @else

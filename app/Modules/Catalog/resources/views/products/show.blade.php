@@ -112,11 +112,27 @@
                         </button>
                         @if (config('commerce.whatsapp.enabled'))
                             {{-- Même formulaire (produit et quantité) : la commande part sur WhatsApp. --}}
-                            <button type="submit" formaction="{{ route('whatsapp.order.product') }}" class="btn-whatsapp">
+                            {{-- data-ga-* : clic compté dans Google Analytics (script du layout), valeur = prix × quantité. --}}
+                            <button type="submit" formaction="{{ route('whatsapp.order.product') }}" class="btn-whatsapp"
+                                    data-ga-event="whatsapp_commande"
+                                    data-ga-params="{{ json_encode(['emplacement' => 'fiche_produit', 'produit' => $product->title, 'currency' => $variant->currency_code]) }}"
+                                    data-ga-unit-value="{{ $variant->price_minor }}">
                                 Commander sur WhatsApp
                             </button>
                         @endif
                     </form>
+                @elseif (config('commerce.whatsapp.enabled'))
+                    {{-- Rupture : plutôt qu'une impasse, une conversation (commande possible, retour en stock, équivalent). --}}
+                    @inject('whatsAppMessage', \App\Modules\Commerce\Application\WhatsAppOrderMessage::class)
+                    <div class="whatsapp-request">
+                        <p class="muted">Momentanément indisponible. Écrivez-nous : nous vous disons quand il revient, ou nous vous proposons un équivalent.</p>
+                        <a class="btn-whatsapp" target="_blank" rel="noopener nofollow"
+                           href="{{ $whatsAppMessage->productRequestUrl($product->title, url($product->canonical_path)) }}"
+                           data-ga-event="whatsapp_rupture"
+                           data-ga-params="{{ json_encode(['produit' => $product->title]) }}">
+                            Demander sur WhatsApp
+                        </a>
+                    </div>
                 @endif
             @endif
 
