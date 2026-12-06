@@ -917,3 +917,11 @@ Lecture seule : code de `main`, base de production, journaux Apache, GA4.
 - **Données relevées en production**, hors PR :
   - Mustela Eau Nettoyante Sans Rinsage 300ml à 0 FCFA ;
   - des noms de produits enregistrés comme marques.
+
+### PR #18 en production (2026-12-06, 16 h 20)
+- Fusionnée avec votre accord (commit `9ca3db3`). Workflow : tests SQLite et MySQL, audit, build, puis « Deploy to production » réussis.
+- **Vérifications en ligne**, avec un user-agent de robot et Google Analytics bloqué pendant les captures :
+  - 6 pages en HTTP 200 (accueil, fiche, rupture, rayon, panier, recherche) ;
+  - polices servies en `font/woff2` (15 et 17 Ko), compatibles avec la CSP (`font-src 'self'`) ; nouveau favicon servi ;
+  - accueil : conversation d'exemple avec un produit en stock (Rogé Cavaillès, 3 900 FCFA), 2 liens de contact WhatsApp, index de 47 rayons ;
+  - captures sur bureau (1 440 px) et mobile (390 px) identiques à l'aperçu : police Bodoni chargée, aucun débordement horizontal, aucune erreur dans la console.
