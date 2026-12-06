@@ -23,6 +23,9 @@ services:
         value: "false"
       - key: APP_KEY
         generateValue: true
+      # Le service n'est joignable que via le proxy Render : on fait confiance au pair direct.
+      - key: TRUSTED_PROXIES
+        value: "*"
       - key: APP_URL
         value: https://nasande-vins.onrender.com
       - key: DB_CONNECTION

@@ -28,7 +28,7 @@ class CategoryController extends Controller
 
         $query = $category->products()
             ->where('status', 'published')
-            ->with(['brand', 'variants', 'images']);
+            ->with(['brand', 'variants.images', 'images']);
 
         $priceSubquery = Variant::query()
             ->select('price_minor')

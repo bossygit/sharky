@@ -29,7 +29,7 @@ class NewProductController extends Controller
                 'categories',
                 fn ($c) => $c->whereIn('categories.id', $categoryIds)
             ))
-            ->with(['brand', 'variants', 'images'])
+            ->with(['brand', 'variants.images', 'images'])
             ->orderByDesc('featured')
             ->limit(4)
             ->get();

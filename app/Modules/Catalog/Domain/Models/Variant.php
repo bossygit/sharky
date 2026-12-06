@@ -4,13 +4,35 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Domain\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use NumberFormatter;
 
+/**
+ * @property int $id
+ * @property int $product_id
+ * @property int|null $legacy_drupal_id
+ * @property string $sku
+ * @property string|null $title
+ * @property int $price_minor
+ * @property string $currency_code
+ * @property int|null $list_price_minor
+ * @property int|null $stock
+ * @property int|null $weight_grams
+ * @property array<string, mixed>|null $options
+ * @property bool $is_default
+ * @property string $status
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read Product|null $product
+ * @property-read Collection<int, Media> $images
+ */
 class Variant extends Model
 {
     use HasFactory, SoftDeletes;
@@ -44,11 +66,13 @@ class Variant extends Model
         ];
     }
 
+    /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
 
+    /** @return BelongsToMany<Media, $this> */
     public function images(): BelongsToMany
     {
         return $this->belongsToMany(Media::class, 'variant_media')

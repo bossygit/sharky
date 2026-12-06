@@ -1,9 +1,11 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use App\Providers\EnrichmentServiceProvider;
+use App\Providers\ModuleServiceProvider;
 
 return [
     AppServiceProvider::class,
-    App\Providers\EnrichmentServiceProvider::class,
-    App\Providers\ModuleServiceProvider::class,
+    EnrichmentServiceProvider::class,
+    ModuleServiceProvider::class,
 ];

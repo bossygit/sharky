@@ -10,23 +10,10 @@
             'airtel_money' => 'Airtel Money',
             'mtn_momo' => 'MTN Mobile Money',
         ];
-        $statusLabels = [
-            'pending' => 'En attente de confirmation',
-            'confirmed' => 'Confirmée',
-            'preparing' => 'En préparation',
-            'shipped' => 'En livraison',
-            'delivered' => 'Livrée',
-            'cancelled' => 'Annulée',
-        ];
-        $paymentStatusLabels = [
-            'pending' => 'en attente',
-            'paid' => 'payé',
-            'failed' => 'échoué',
-            'refunded' => 'remboursé',
-        ];
         $paymentLabel = $paymentLabels[$order->payment_method] ?? $order->payment_method;
-        $statusLabel = $statusLabels[$order->status] ?? $order->status;
-        $paymentStatusLabel = $paymentStatusLabels[$order->payment_status] ?? $order->payment_status;
+        // Libellés issus des enums du domaine (tous les statuts réels sont couverts).
+        $statusLabel = $order->statusEnum()?->label() ?? $order->status;
+        $paymentStatusLabel = $order->paymentStatusEnum()?->label() ?? $order->payment_status;
         $totalLabel = number_format((int) $order->total_minor, 0, ',', ' ') . ' FCFA';
     @endphp
     <section class="page-hero">

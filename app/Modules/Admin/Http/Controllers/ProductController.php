@@ -14,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -32,7 +33,9 @@ class ProductController extends Controller
             $query->where('origin', $origin);
         }
         if ($search = $request->string('q')->toString()) {
-            $query->where('title', 'ilike', '%'.$search.'%');
+            // ADM-01 : ILIKE n'existe qu'en PostgreSQL (SQLite en local, MySQL sur nasande.cg).
+            $op = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where('title', $op, '%'.$search.'%');
         }
 
         $products = $query->paginate(20)->withQueryString();
@@ -51,18 +54,14 @@ class ProductController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->validated($request);
+        $data = $this->validated($request, null);
         $product = $this->products->create($data, $request->user()?->id);
-
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $i => $file) {
-                $this->products->attachImage($product, $file, $i);
-            }
-        }
+        $imageErrors = $this->attachUploadedImages($request, $product, 0);
 
         return redirect()
             ->route('admin.products.edit', $product)
-            ->with('success', 'Produit créé en brouillon.');
+            ->with('success', 'Produit créé en brouillon.')
+            ->with('error', $imageErrors === [] ? null : implode(' ', $imageErrors));
     }
 
     public function edit(Product $product): View
@@ -78,19 +77,14 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product): RedirectResponse
     {
-        $data = $this->validated($request);
+        $data = $this->validated($request, $product);
         $this->products->update($product, $data);
-
-        if ($request->hasFile('images')) {
-            $start = $product->images()->count();
-            foreach ($request->file('images') as $i => $file) {
-                $this->products->attachImage($product, $file, $start + $i);
-            }
-        }
+        $imageErrors = $this->attachUploadedImages($request, $product, $product->images()->count());
 
         return redirect()
             ->route('admin.products.edit', $product)
-            ->with('success', 'Produit mis à jour.');
+            ->with('success', 'Produit mis à jour.')
+            ->with('error', $imageErrors === [] ? null : implode(' ', $imageErrors));
     }
 
     public function publish(Product $product): RedirectResponse
@@ -128,9 +122,32 @@ class ProductController extends Controller
         return back()->with('success', 'Image retirée.');
     }
 
-    /** @return array<string, mixed> */
-    private function validated(Request $request): array
+    /**
+     * Rattache les images envoyées ; une image refusée n'annule pas l'enregistrement du produit.
+     *
+     * @return list<string> messages d'erreur, un par image refusée
+     */
+    private function attachUploadedImages(Request $request, Product $product, int $startPosition): array
     {
+        $errors = [];
+        foreach ((array) $request->file('images', []) as $i => $file) {
+            try {
+                $this->products->attachImage($product, $file, $startPosition + (int) $i);
+            } catch (\InvalidArgumentException $e) {
+                $errors[] = $file->getClientOriginalName().' : '.$e->getMessage();
+            }
+        }
+
+        return $errors;
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request, ?Product $product): array
+    {
+        // DATA-01 : SKU unique vérifié avant la base (y compris variantes supprimées, qui
+        // conservent leur SKU), pour un message clair au lieu d'une erreur 500.
+        $defaultVariantId = $product?->variants()->withTrashed()->orderByDesc('is_default')->value('id');
+
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'brand_id' => ['nullable', 'exists:brands,id'],
@@ -141,12 +158,12 @@ class ProductController extends Controller
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:320'],
             'featured' => ['nullable', 'boolean'],
-            'sku' => ['nullable', 'string', 'max:64'],
+            'sku' => ['nullable', 'string', 'max:64', Rule::unique('variants', 'sku')->ignore($defaultVariantId)],
             'variant_title' => ['nullable', 'string', 'max:255'],
             'price_minor' => ['required', 'integer', 'min:0'],
             'stock' => ['nullable', 'integer', 'min:0'],
-            'images' => ['nullable', 'array'],
-            'images.*' => ['image', 'max:5120'],
+            'images' => ['nullable', 'array', 'max:10'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120', 'dimensions:max_width=6000,max_height=6000'],
 
             // Fiche vin (stockée dans le JSON `specifications`)
             'millesime' => ['nullable', 'string', 'max:12'],

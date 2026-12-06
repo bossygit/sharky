@@ -72,8 +72,12 @@ class SecurityHardeningTest extends TestCase
             'idempotency_key' => 'AM-'.$order->order_number,
         ]);
 
+        // PAY-02 : un succès n'est appliqué qu'avec montant, devise et identifiant de transaction.
         $payload = json_encode([
             'reference' => 'AM-'.$order->order_number,
+            'transaction_id' => 'AIRTEL-TX-0001',
+            'amount' => 6500,
+            'currency' => 'XAF',
             'status' => 'SUCCESS',
         ]);
         $signature = hash_hmac('sha256', $payload, 'test-secret');
@@ -124,6 +128,14 @@ class SecurityHardeningTest extends TestCase
             ->assertFailed();
 
         $this->assertDatabaseMissing('users', ['email' => 'admin@nasande.cg']);
+    }
+
+    public function test_admin_create_user_requires_explicit_email(): void
+    {
+        $this->artisan('admin:create-user', ['--password' => 'UniqueAdminPass!42'])
+            ->assertFailed();
+
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_admin_create_user_with_password_succeeds(): void

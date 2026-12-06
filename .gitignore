@@ -16,3 +16,7 @@ Thumbs.db
 
 # Build artifacts (Vite)
 /public/build/
+
+# Artefacts PHPUnit
+.phpunit.result.cache
+/.phpunit.cache/

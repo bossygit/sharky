@@ -52,15 +52,29 @@
     <aside class="sidebar">
         <div class="brand">nasande admin</div>
         <nav>
-            <a href="{{ route('admin.dashboard') }}" @class(['active' => request()->routeIs('admin.dashboard')])>Tableau de bord</a>
-            <a href="{{ route('admin.products.index') }}" @class(['active' => request()->routeIs('admin.products.*')])>Produits</a>
-            <a href="{{ route('admin.brands.index') }}" @class(['active' => request()->routeIs('admin.brands.*')])>Marques</a>
-            <a href="{{ route('admin.categories.index') }}" @class(['active' => request()->routeIs('admin.categories.*')])>Catégories</a>
-            <a href="{{ route('admin.orders.index') }}" @class(['active' => request()->routeIs('admin.orders.*')])>Commandes</a>
-            <a href="{{ route('admin.commerce.settings') }}" @class(['active' => request()->routeIs('admin.commerce.*')])>Commerce</a>
-            <a href="{{ route('admin.search.synonyms') }}" @class(['active' => request()->routeIs('admin.search.*')])>Synonymes</a>
-            <a href="{{ route('admin.demand.index') }}" @class(['active' => request()->routeIs('admin.demand.*')])>Demande</a>
-            <a href="{{ route('admin.enrichment.index') }}" @class(['active' => request()->routeIs('admin.enrichment.*')])>Enrichissement IA</a>
+            @can('view-dashboard')
+                <a href="{{ route('admin.dashboard') }}" @class(['active' => request()->routeIs('admin.dashboard')])>Tableau de bord</a>
+            @endcan
+            @can('manage-catalog')
+                <a href="{{ route('admin.products.index') }}" @class(['active' => request()->routeIs('admin.products.*')])>Produits</a>
+                <a href="{{ route('admin.brands.index') }}" @class(['active' => request()->routeIs('admin.brands.*')])>Marques</a>
+                <a href="{{ route('admin.categories.index') }}" @class(['active' => request()->routeIs('admin.categories.*')])>Catégories</a>
+            @endcan
+            @can('view-orders')
+                <a href="{{ route('admin.orders.index') }}" @class(['active' => request()->routeIs('admin.orders.*')])>Commandes</a>
+            @endcan
+            @can('manage-commerce-settings')
+                <a href="{{ route('admin.commerce.settings') }}" @class(['active' => request()->routeIs('admin.commerce.*')])>Commerce</a>
+            @endcan
+            @can('manage-search')
+                <a href="{{ route('admin.search.synonyms') }}" @class(['active' => request()->routeIs('admin.search.*')])>Synonymes</a>
+            @endcan
+            @can('view-demand')
+                <a href="{{ route('admin.demand.index') }}" @class(['active' => request()->routeIs('admin.demand.*')])>Demande</a>
+            @endcan
+            @can('review-enrichment')
+                <a href="{{ route('admin.enrichment.index') }}" @class(['active' => request()->routeIs('admin.enrichment.*')])>Enrichissement IA</a>
+            @endcan
             <a href="{{ route('home') }}" target="_blank" rel="noopener">Voir le site</a>
         </nav>
         <form method="POST" action="{{ route('admin.logout') }}" style="margin-top:2rem;">

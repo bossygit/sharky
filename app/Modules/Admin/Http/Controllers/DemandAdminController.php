@@ -18,10 +18,15 @@ class DemandAdminController extends Controller
 {
     public function index(): View
     {
+        // PERF-01 : on ne charge plus tous les clusters ; seulement les 200 plus fréquents ayant
+        // des signaux ouverts, puis tri fin (fréquence × urgence) en mémoire sur ces signaux chargés.
         $clusters = DemandCluster::query()
+            ->whereHas('signals', fn ($q) => $q->where('status', 'open'))
+            ->withSum(['signals as open_frequency_7d' => fn ($q) => $q->where('status', 'open')], 'frequency_7d')
+            ->orderByDesc('open_frequency_7d')
+            ->limit(200)
             ->with(['signals' => fn ($q) => $q->where('status', 'open')->orderByDesc('frequency_7d')])
             ->get()
-            ->filter(fn (DemandCluster $c) => $c->signals->isNotEmpty())
             ->sortByDesc(fn (DemandCluster $c) => $c->frequency7d() * $c->urgencyScore())
             ->take(50)
             ->values();
