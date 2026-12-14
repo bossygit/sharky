@@ -51,6 +51,16 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Mot de passe oublié du back-office : envois et essais de jeton bornés.
+        RateLimiter::for('admin-password', function (Request $request): array {
+            $email = Str::lower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinute(5)->by('ip:'.$request->ip()),
+                Limit::perHour(10)->by('email:'.$email),
+            ];
+        });
+
         // TRK-01 : beacon public limité par IP.
         RateLimiter::for('behavior-beacon', fn (Request $request) => Limit::perMinute(
             (int) config('behavior.beacon.per_minute', 60)

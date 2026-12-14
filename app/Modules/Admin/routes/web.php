@@ -10,6 +10,7 @@ use App\Modules\Admin\Http\Controllers\DashboardController;
 use App\Modules\Admin\Http\Controllers\DemandAdminController;
 use App\Modules\Admin\Http\Controllers\EnrichmentReviewController;
 use App\Modules\Admin\Http\Controllers\OrderAdminController;
+use App\Modules\Admin\Http\Controllers\PasswordResetController;
 use App\Modules\Admin\Http\Controllers\ProductController;
 use App\Modules\Admin\Http\Controllers\SearchSynonymController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('login', [AuthController::class, 'showLogin'])->name('login');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:admin-login')->name('login.submit');
+
+        Route::get('password/forgot', [PasswordResetController::class, 'showRequest'])->name('password.request');
+        Route::post('password/email', [PasswordResetController::class, 'sendLink'])->middleware('throttle:admin-password')->name('password.email');
+        Route::get('password/reset/{token}', [PasswordResetController::class, 'showReset'])->name('password.reset');
+        Route::post('password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:admin-password')->name('password.update');
     });
 
     // `admin` = accès back-office (tout rôle non client) ; droits fins via les Gates
