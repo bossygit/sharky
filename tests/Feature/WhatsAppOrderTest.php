@@ -27,7 +27,7 @@ class WhatsAppOrderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['commerce.whatsapp.enabled' => true, 'commerce.whatsapp.number' => '242064781414']);
+        config(['commerce.whatsapp.enabled' => true, 'commerce.whatsapp.number' => '242069937491']);
     }
 
     // --- Parcours client -------------------------------------------------------------------
@@ -138,8 +138,8 @@ class WhatsAppOrderTest extends TestCase
         $response = $this->get(route('order.whatsapp', $order->uuid));
 
         $location = (string) $response->headers->get('Location');
-        $this->assertStringStartsWith('https://wa.me/242064781414?text=', $location);
-        $text = rawurldecode(substr($location, strlen('https://wa.me/242064781414?text=')));
+        $this->assertStringStartsWith('https://wa.me/242069937491?text=', $location);
+        $text = rawurldecode(substr($location, strlen('https://wa.me/242069937491?text=')));
         $this->assertStringContainsString('Commande '.$order->order_number, $text);
         $this->assertStringContainsString('- Produit savon × 2 : 7 800 FCFA', $text);
         $this->assertStringContainsString('Livraison (Brazzaville) : 1 500 FCFA', $text);
@@ -184,9 +184,9 @@ class WhatsAppOrderTest extends TestCase
 
     public function test_whatsapp_number_is_reduced_to_digits(): void
     {
-        config(['commerce.whatsapp.number' => '+242 06 478 14 14']);
+        config(['commerce.whatsapp.number' => '+242 06 993 74 91']);
 
-        $this->assertSame('242064781414', (new WhatsAppOrderMessage)->number());
+        $this->assertSame('242069937491', (new WhatsAppOrderMessage)->number());
     }
 
     // --- Admin -------------------------------------------------------------------------------

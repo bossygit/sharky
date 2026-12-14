@@ -20,14 +20,14 @@ class WhatsAppRequestAndTrackingTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const WA = 'https://wa.me/242064781414?text=';
+    private const WA = 'https://wa.me/242069937491?text=';
 
     protected function setUp(): void
     {
         parent::setUp();
         config([
             'commerce.whatsapp.enabled' => true,
-            'commerce.whatsapp.number' => '242064781414',
+            'commerce.whatsapp.number' => '242069937491',
             'services.analytics.ga4_id' => null,
         ]);
     }

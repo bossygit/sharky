@@ -25,7 +25,7 @@ class StorefrontDesignTest extends TestCase
         parent::setUp();
         config([
             'commerce.whatsapp.enabled' => true,
-            'commerce.whatsapp.number' => '242064781414',
+            'commerce.whatsapp.number' => '242069937491',
             'services.analytics.ga4_id' => null,
         ]);
     }
@@ -33,8 +33,8 @@ class StorefrontDesignTest extends TestCase
     public function test_whatsapp_number_is_displayed_in_congolese_format(): void
     {
         $message = app(WhatsAppOrderMessage::class);
-        $this->assertSame('+242 06 478 14 14', $message->displayNumber());
-        $this->assertSame('https://wa.me/242064781414', $message->contactUrl());
+        $this->assertSame('+242 06 993 74 91', $message->displayNumber());
+        $this->assertSame('https://wa.me/242069937491', $message->contactUrl());
 
         config(['commerce.whatsapp.number' => '+33 6 12 34 56 78']);
         $this->assertSame('+33612345678', $message->displayNumber());
@@ -44,8 +44,8 @@ class StorefrontDesignTest extends TestCase
     {
         $html = $this->get('/')->assertOk()->getContent();
 
-        $this->assertSame(2, substr_count($html, 'href="https://wa.me/242064781414"'), 'bandeau et pied de page');
-        $this->assertStringContainsString('WhatsApp +242 06 478 14 14', $html);
+        $this->assertSame(2, substr_count($html, 'href="https://wa.me/242069937491"'), 'bandeau et pied de page');
+        $this->assertStringContainsString('WhatsApp +242 06 993 74 91', $html);
         $this->assertStringContainsString('data-ga-params="'.e(json_encode(['emplacement' => 'bandeau'])).'"', $html);
         $this->assertStringContainsString('data-ga-params="'.e(json_encode(['emplacement' => 'pied_de_page'])).'"', $html);
     }

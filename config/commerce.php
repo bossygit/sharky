@@ -20,7 +20,7 @@ return [
     // Numéro au format international, chiffres seuls (wa.me).
     'whatsapp' => [
         'enabled' => (bool) env('COMMERCE_WHATSAPP_ORDERS', true),
-        'number' => env('COMMERCE_WHATSAPP_NUMBER', '242064781414'),
+        'number' => env('COMMERCE_WHATSAPP_NUMBER', '242069937491'),
     ],
 
     'otp' => [

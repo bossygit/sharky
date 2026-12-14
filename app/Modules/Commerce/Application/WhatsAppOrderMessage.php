@@ -69,7 +69,7 @@ final class WhatsAppOrderMessage
         return 'https://wa.me/'.$this->number();
     }
 
-    /** Numéro lisible : « 242064781414 » → « +242 06 478 14 14 » (format congolais), sinon « +chiffres ». */
+    /** Numéro lisible : « 242069937491 » → « +242 06 993 74 91 » (format congolais), sinon « +chiffres ». */
     public function displayNumber(): string
     {
         $number = $this->number();
@@ -84,7 +84,7 @@ final class WhatsAppOrderMessage
         return 'https://wa.me/'.$this->number().'?text='.rawurlencode($text);
     }
 
-    /** Numéro international, chiffres seuls (« +242 06 478 14 14 » → « 242064781414 »). */
+    /** Numéro international, chiffres seuls (« +242 06 993 74 91 » → « 242069937491 »). */
     public function number(): string
     {
         $number = preg_replace('/\D+/', '', (string) config('commerce.whatsapp.number')) ?? '';
