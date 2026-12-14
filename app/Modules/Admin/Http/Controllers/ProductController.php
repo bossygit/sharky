@@ -23,7 +23,7 @@ class ProductController extends Controller
     public function index(Request $request): View
     {
         $query = Product::query()
-            ->with(['brand', 'variants'])
+            ->with(['brand', 'images', 'variants.images'])
             ->latest();
 
         if ($status = $request->string('status')->toString()) {
@@ -36,6 +36,15 @@ class ProductController extends Controller
             // ADM-01 : ILIKE n'existe qu'en PostgreSQL (la prod nasande.cg est en MySQL).
             $op = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
             $query->where('title', $op, '%'.$search.'%');
+        }
+
+        // Filtres ouverts depuis la liste « À faire » du tableau de bord.
+        $missing = $request->string('missing')->toString();
+        if ($missing === 'image') {
+            $query->where('status', 'published')->whereDoesntHave('images');
+        } elseif ($missing === 'description') {
+            $query->where('status', 'published')
+                ->where(fn ($q) => $q->whereNull('description_html')->orWhere('description_html', ''));
         }
 
         $products = $query->paginate(20)->withQueryString();

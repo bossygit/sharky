@@ -31,6 +31,6 @@
             @endforelse
             </tbody>
         </table>
-        {{ $products->links() }}
+        {{ $products->onEachSide(1)->links('admin::partials.pagination') }}
     </div>
 @endsection

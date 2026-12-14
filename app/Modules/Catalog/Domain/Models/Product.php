@@ -54,6 +54,9 @@ class Product extends Model
 {
     use HasFactory, Searchable, SoftDeletes;
 
+    /** Libellés affichés dans le back-office. */
+    public const STATUS_LABELS = ['draft' => 'Brouillon', 'published' => 'Publié', 'archived' => 'Archivé'];
+
     protected $table = 'products';
 
     protected $fillable = [

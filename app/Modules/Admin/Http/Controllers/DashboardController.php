@@ -7,6 +7,8 @@ namespace App\Modules\Admin\Http\Controllers;
 use App\Modules\Catalog\Domain\Models\Brand;
 use App\Modules\Catalog\Domain\Models\Category;
 use App\Modules\Catalog\Domain\Models\Product;
+use App\Modules\Commerce\Domain\Models\Order;
+use App\Modules\Commerce\Domain\OrderStatus;
 use Illuminate\Contracts\View\View;
 use Illuminate\Routing\Controller;
 
@@ -28,6 +30,8 @@ class DashboardController extends Controller
                         ->orWhere('description_html', '');
                 })
                 ->count(),
+            'orders_pending' => Order::where('status', OrderStatus::Pending->value)->count(),
+            'enrichment_review' => Product::where('ai_enrichment_status', 'review')->count(),
             'brands' => Brand::count(),
             'categories' => Category::count(),
         ];
