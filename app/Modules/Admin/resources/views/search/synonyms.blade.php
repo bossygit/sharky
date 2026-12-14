@@ -35,6 +35,6 @@
             @endforelse
             </tbody>
         </table>
-        {{ $synonyms->links() }}
+        {{ $synonyms->onEachSide(1)->links('admin::partials.pagination') }}
     </div>
 @endsection

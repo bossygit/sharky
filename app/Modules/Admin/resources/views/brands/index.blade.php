@@ -21,6 +21,6 @@
             @endforeach
             </tbody>
         </table>
-        {{ $brands->links() }}
+        {{ $brands->onEachSide(1)->links('admin::partials.pagination') }}
     </div>
 @endsection

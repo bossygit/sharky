@@ -13,7 +13,7 @@
             <h1 style="margin:0;">{{ $isEdit ? 'Éditer le produit' : 'Nouveau produit' }}</h1>
             @if ($isEdit)
                 <p class="muted">
-                    Statut : <span class="badge badge-{{ $product->status }}">{{ $product->status }}</span>
+                    Statut : <span class="badge badge-{{ $product->status }}">{{ \App\Modules\Catalog\Domain\Models\Product::STATUS_LABELS[$product->status] ?? $product->status }}</span>
                     — URL : <code>{{ $product->canonical_path }}</code>
                 </p>
             @endif

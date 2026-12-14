@@ -21,6 +21,6 @@
             @endforeach
             </tbody>
         </table>
-        {{ $categories->links() }}
+        {{ $categories->onEachSide(1)->links('admin::partials.pagination') }}
     </div>
 @endsection
