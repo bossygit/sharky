@@ -13,7 +13,7 @@
         <p class="notice notice-error">{{ session('error') }}</p>
     @endif
 
-    @if (($lines ?? []) === [] && ($items ?? []) === [])
+    @if ($lines === [])
         <div class="empty-state">
             <p>Votre panier est vide.</p>
             <a class="btn" href="{{ route('home') }}">Voir les produits</a>

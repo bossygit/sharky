@@ -272,6 +272,54 @@
             .cart-table td:first-child { grid-column: 1 / -1; font-weight: 600; }
         }
 
+        /* Panneau latéral du panier (nasande-cart-drawer.js) */
+        .cart-drawer { position: fixed; inset: 0; z-index: 900; }
+        .cart-drawer[hidden] { display: none; }
+        .drawer-overlay { position: absolute; inset: 0; background: rgba(14, 59, 61, .38); backdrop-filter: blur(3px); opacity: 0; transition: opacity .35s ease; }
+        .drawer-panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(420px, 92vw); display: flex; flex-direction: column; background: #fff; box-shadow: -24px 0 60px -20px rgba(14, 59, 61, .35); border-radius: var(--r-lg) 0 0 var(--r-lg); transform: translateX(105%); transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
+        .cart-drawer.is-open .drawer-overlay { opacity: 1; }
+        .cart-drawer.is-open .drawer-panel { transform: translateX(0); }
+        .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.4rem; border-bottom: 1px solid var(--line); }
+        .drawer-head h2 { margin: 0; font-size: 1.5rem; color: var(--ink); }
+        .drawer-close { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--foam); color: var(--ink); cursor: pointer; transition: transform .25s ease, background .2s ease; }
+        .drawer-close:hover { background: var(--aqua); transform: rotate(90deg); }
+        .drawer-close svg { width: 18px; height: 18px; }
+        .drawer-content { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+        .drawer-body { display: flex; flex-direction: column; min-height: 100%; }
+        .drawer-loading { display: grid; place-items: center; padding: 4rem 1rem; }
+        .drawer-loading span { width: 2rem; height: 2rem; border-radius: 50%; border: 3px solid var(--foam); border-top-color: var(--deep); animation: drawer-spin .8s linear infinite; }
+        @keyframes drawer-spin { to { transform: rotate(360deg); } }
+        .drawer-lines { list-style: none; margin: 0; padding: .5rem 1.4rem; }
+        .drawer-line { display: grid; grid-template-columns: 64px 1fr auto; gap: .9rem; align-items: start; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+        .cart-drawer.is-open .drawer-line { animation: drawer-line-in .45s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(.12s + var(--i, 0) * .06s); }
+        @keyframes drawer-line-in { from { opacity: 0; transform: translateX(24px); } }
+        .drawer-content.is-refresh .drawer-line { animation: none; }
+        .drawer-thumb { width: 64px; height: 64px; border-radius: var(--r-md); background: var(--foam); overflow: hidden; display: block; }
+        .drawer-thumb img { width: 100%; height: 100%; object-fit: contain; }
+        .drawer-title { display: block; font-weight: 600; color: var(--ink); line-height: 1.3; }
+        .drawer-qty { display: inline-flex; align-items: center; gap: .15rem; margin-top: .5rem; border: 1px solid var(--line); border-radius: 999px; padding: .1rem; }
+        .drawer-qty form { margin: 0; }
+        .drawer-qty button { width: 1.9rem; height: 1.9rem; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font: inherit; font-size: 1.1rem; cursor: pointer; }
+        .drawer-qty button:hover { background: var(--foam); }
+        .drawer-qty span { min-width: 1.6rem; text-align: center; font-weight: 600; }
+        .drawer-side { display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; white-space: nowrap; }
+        .drawer-side form { margin: 0; }
+        .drawer-side .link-danger { font-size: .85rem; }
+        .drawer-body.is-busy .drawer-lines, .drawer-body.is-busy .drawer-summary { opacity: .55; pointer-events: none; transition: opacity .2s; }
+        .drawer-error { margin: .75rem 1.4rem 0; }
+        .drawer-summary { margin-top: auto; padding: 1.25rem 1.4rem 1.5rem; background: var(--foam); }
+        .drawer-summary p { display: flex; justify-content: space-between; margin: 0 0 .4rem; }
+        .drawer-summary .cart-total { margin: .6rem 0 1rem; }
+        .drawer-summary .btn-whatsapp, .drawer-cta { width: 100%; }
+        .drawer-link { display: block; margin-top: .85rem; text-align: center; font-weight: 600; }
+        .drawer-empty { margin: auto; padding: 3rem 1.5rem; text-align: center; color: var(--muted); }
+        .drawer-empty svg { width: 56px; height: 56px; color: var(--aqua); }
+        .buy-form .btn.is-added { background: var(--ink); border-color: var(--ink); color: #fff; }
+        .cart-toast { position: fixed; left: 50%; bottom: 1.5rem; z-index: 950; max-width: 90vw; padding: .75rem 1.2rem; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; box-shadow: var(--shadow-md); transform: translate(-50%, 1rem); opacity: 0; transition: opacity .25s ease, transform .25s ease; pointer-events: none; }
+        .cart-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+        .cart-toast.is-error { background: var(--danger); }
+        @media (prefers-reduced-motion: reduce) { .drawer-panel, .drawer-overlay { transition: none; } .cart-drawer.is-open .drawer-line { animation: none; } }
+
         /* Pied de page */
         .site-footer { margin-top: 4rem; background: var(--ink); color: #D3E2DE; font-size: .93rem; }
         .site-footer .container { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 2.5rem; padding-block: 3rem 2rem; }
@@ -338,6 +386,23 @@
     </main>
 
     @include('catalog::partials.footer')
+
+    {{-- Panneau latéral du panier : ouvert par le bouton « Panier » de l'en-tête (sauf sur la page panier et la commande). --}}
+    @unless (request()->routeIs('cart.show', 'checkout.*', 'order.*'))
+        <div class="cart-drawer" id="cart-drawer" data-src="{{ route('cart.drawer') }}" hidden>
+            <div class="drawer-overlay" data-drawer-close></div>
+            <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title">
+                <div class="drawer-head">
+                    <h2 id="cart-drawer-title">Votre panier</h2>
+                    <button type="button" class="drawer-close" data-drawer-close aria-label="Fermer le panier">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    </button>
+                </div>
+                <div class="drawer-content" aria-live="polite"></div>
+            </aside>
+        </div>
+        <script src="/js/nasande-cart-drawer.js?v={{ filemtime(public_path('js/nasande-cart-drawer.js')) }}" defer></script>
+    @endunless
 
     @stack('jsonld')
     <script src="/js/nasande-track.js" defer></script>
