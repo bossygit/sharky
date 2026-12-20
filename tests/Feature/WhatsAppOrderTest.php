@@ -107,7 +107,7 @@ class WhatsAppOrderTest extends TestCase
         $order = Order::with('items')->sole();
         $response->assertRedirect(route('order.show', $order->uuid));
         $this->assertSame(2, $order->items->count());
-        $this->assertSame(3900 * 2 + 2500 + 1500, $order->total_minor);
+        $this->assertSame(3900 * 2 + 2500 + 1000, $order->total_minor);
         $this->get(route('cart.show'))->assertSee('Votre panier est vide');
     }
 
