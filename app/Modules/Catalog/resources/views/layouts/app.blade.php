@@ -225,6 +225,14 @@
         .btn-whatsapp:hover { background: var(--wa-hover); color: #fff; text-decoration: none; }
         .btn-whatsapp svg { width: 20px; height: 20px; flex: none; }
         .btn-whatsapp-lg { padding: .95rem 1.6rem; font-size: 1.05rem; }
+        .stock-alert { margin-top: 1.25rem; padding: 1.25rem; border-radius: var(--r-md); border: 1.5px solid var(--surf); background: #fff; }
+        .stock-alert-title { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem; color: var(--ink); }
+        .stock-alert-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+        .stock-alert-row input[type="tel"] { flex: 1 1 14rem; min-width: 0; }
+        .stock-alert-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+        .stock-alert-note { margin: .6rem 0 0; font-size: .85rem; }
+        .stock-alert-error { margin: .5rem 0 0; color: var(--danger); font-size: .9rem; }
+        .stock-alert-done { margin: 0; padding: .75rem 1rem; border-radius: var(--r-sm); background: var(--foam); color: var(--ink); }
         .whatsapp-request { margin-top: 1.25rem; padding: 1.25rem; border-radius: var(--r-md); background: var(--foam); }
         .whatsapp-request p { margin: 0 0 .85rem; }
         .product-meta section h2, .product-features h2 { font-size: 1.45rem; margin-bottom: .6rem; }
@@ -374,7 +382,7 @@
             gtag('config', '{{ $ga4Id }}');
 
             // Clics WhatsApp : tout élément porteur de data-ga-event (lien, ou bouton d'envoi d'un formulaire).
-            // Événements « whatsapp_commande » (fiche produit, panier) et « whatsapp_rupture » (produit indisponible).
+            // Événements « whatsapp_commande » (fiche produit, panier), « whatsapp_rupture » et « alerte_stock » (produit indisponible).
             document.addEventListener('click', function (e) {
                 var el = e.target.closest ? e.target.closest('[data-ga-event]') : null;
                 if (!el) return;
