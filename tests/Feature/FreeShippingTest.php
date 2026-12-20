@@ -47,7 +47,7 @@ class FreeShippingTest extends TestCase
         $variant = $this->variant('creme', 5000);
         $this->post(route('cart.add'), ['variant_id' => $variant->id, 'quantity' => 1]);
 
-        $this->get(route('cart.show'))->assertOk()->assertDontSee('ship-progress');
+        $this->get(route('cart.show'))->assertOk()->assertDontSee('role="progressbar"', false);
     }
 
     public function test_below_the_threshold_delivery_is_charged_and_the_cart_says_how_much_is_missing(): void
