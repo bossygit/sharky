@@ -249,3 +249,10 @@
     {!! json_encode($breadcrumbJsonld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
     </script>
 @endpush
+
+@if ($variant && $variant->isOrderable())
+    {{-- « Ajouter au panier » : la photo du produit vole jusqu'au panier de l'en-tête avant l'envoi. --}}
+    @push('scripts')
+        <script src="/js/nasande-cart-fly.js?v={{ filemtime(public_path('js/nasande-cart-fly.js')) }}" defer></script>
+    @endpush
+@endif
