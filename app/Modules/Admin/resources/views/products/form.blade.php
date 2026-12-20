@@ -113,11 +113,11 @@
                     @endforeach
                 </div>
                 <div class="actions" style="margin-top:.75rem;">
+                    {{-- Pas de <form> imbriqué ici : le navigateur fermerait le formulaire
+                         principal au premier </form> et « Enregistrer » ne ferait plus rien.
+                         Chaque bouton vise son formulaire de suppression, placé plus bas. --}}
                     @foreach ($product->images as $img)
-                        <form method="POST" action="{{ route('admin.products.images.destroy', [$product, $img]) }}">
-                            @csrf @method('DELETE')
-                            <button class="btn btn-danger" type="submit" style="font-size:.75rem;">Retirer #{{ $loop->iteration }}</button>
-                        </form>
+                        <button class="btn btn-danger" type="submit" form="remove-image-{{ $img->id }}" style="font-size:.75rem;">Retirer #{{ $loop->iteration }}</button>
                     @endforeach
                 </div>
             @endif
@@ -135,6 +135,12 @@
     </form>
 
     @if ($isEdit)
+        @foreach ($product->images as $img)
+            <form id="remove-image-{{ $img->id }}" method="POST" action="{{ route('admin.products.images.destroy', [$product, $img]) }}" hidden>
+                @csrf @method('DELETE')
+            </form>
+        @endforeach
+
         <div class="actions" style="margin-top:1rem;">
             <form method="POST" action="{{ route('admin.products.enrich', $product) }}">
                 @csrf
