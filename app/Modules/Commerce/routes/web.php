@@ -10,6 +10,7 @@ use App\Modules\Commerce\Http\Controllers\WhatsAppOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/panier', [CartController::class, 'show'])->name('cart.show');
+Route::get('/panier/panneau', [CartController::class, 'drawer'])->name('cart.drawer');
 Route::post('/panier/ajouter', [CartController::class, 'add'])->name('cart.add');
 Route::patch('/panier/{variantId}', [CartController::class, 'update'])->name('cart.update');
 Route::delete('/panier/{variantId}', [CartController::class, 'remove'])->name('cart.remove');

@@ -1,16 +1,18 @@
 /*
- * Fiche produit : « Ajouter au panier » fait voler la photo du produit jusqu'au panier de l'en-tête,
- * le panier rebondit et son compteur augmente, puis le formulaire part comme avant (redirection vers le panier).
- * Sans JavaScript, sans Web Animations ou avec « réduire les animations » : envoi immédiat, sans effet.
+ * Fiche produit : « Ajouter au panier » envoie le produit en arrière-plan, sans quitter la page.
+ * Pendant l'envoi, la photo du produit vole jusqu'au panier de l'en-tête ; à l'arrivée le panier rebondit,
+ * son compteur prend la valeur renvoyée par le serveur et le bouton confirme l'ajout.
+ * « Réduire les animations » : même ajout, sans le vol. Sans JavaScript : envoi classique vers la page panier.
  * Le bouton « Commander sur WhatsApp » (formaction) n'est pas concerné.
  */
 (function () {
     'use strict';
 
-    var DURATION = 750;
+    if (!window.fetch) return;
 
+    var DURATION = 750;
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion || !Element.prototype.animate) return;
+    var canAnimate = !reduceMotion && !!Element.prototype.animate;
 
     document.addEventListener('submit', function (e) {
         var form = e.target;
@@ -22,14 +24,76 @@
         if (!cart) return;
 
         e.preventDefault();
-        // Le formulaire est déjà en route : un second clic ne relance ni l'animation ni l'envoi.
-        if (form.dataset.flying) return;
-        form.dataset.flying = '1';
-        if (submitter) submitter.setAttribute('aria-busy', 'true');
+        // L'ajout est en cours : un second clic ne le relance pas.
+        if (form.dataset.adding) return;
+        form.dataset.adding = '1';
+        var button = submitter || form.querySelector('button[type="submit"]:not([formaction])');
+        if (button) button.setAttribute('aria-busy', 'true');
 
-        var quantity = form.elements.quantity ? parseInt(form.elements.quantity.value, 10) || 1 : 1;
+        var request = fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin'
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+                return { ok: res.ok, status: res.status, data: data };
+            });
+        });
+
+        var flight = canAnimate ? fly(cart) : Promise.resolve();
+
+        Promise.all([request, flight]).then(function (results) {
+            var result = results[0];
+            finish(form, button);
+            if (result.ok) {
+                setCount(result.data.count);
+                bump(cart);
+                confirm(button);
+            } else if (result.status === 419) {
+                // Session expirée : l'envoi classique recharge le jeton et affiche le panier.
+                form.submit();
+            } else {
+                notify(result.data.message || 'Le produit n\'a pas pu être ajouté au panier.', true);
+            }
+        }, function () {
+            // Réseau coupé : envoi classique du formulaire, comme sans JavaScript.
+            finish(form, button);
+            form.submit();
+        });
+    });
+
+    function finish(form, button) {
+        delete form.dataset.adding;
+        if (button) button.removeAttribute('aria-busy');
+    }
+
+    function setCount(count) {
+        if (window.NasandeCart) window.NasandeCart.setCount(Number(count) || 0);
+    }
+
+    function notify(message, isError) {
+        if (window.NasandeCart) window.NasandeCart.toast(message, isError);
+        else window.alert(message);
+    }
+
+    // Le bouton dit « Ajouté au panier ✓ » un instant, puis reprend son texte.
+    function confirm(button) {
+        if (!button) return;
+        if (!button.dataset.label) button.dataset.label = button.innerHTML;
+        button.innerHTML = 'Ajouté au panier <span aria-hidden="true">✓</span>';
+        button.classList.add('is-added');
+        clearTimeout(button._addedTimer);
+        button._addedTimer = setTimeout(function () {
+            button.innerHTML = button.dataset.label;
+            button.classList.remove('is-added');
+        }, 1800);
+    }
+
+    function fly(cart) {
         var source = document.querySelector('.product-gallery .gallery-main img');
-        var start = (source || submitter || form).getBoundingClientRect();
+        var form = document.querySelector('.buy-form');
+        var start = (source || form).getBoundingClientRect();
         var icon = cart.querySelector('svg') || cart;
         var end = icon.getBoundingClientRect();
 
@@ -62,17 +126,13 @@
             { duration: DURATION, fill: 'forwards' }
         );
 
-        var landed = false;
-        function land() {
-            if (landed) return;
-            landed = true;
-            flyer.outer.remove();
-            bumpCart(cart, quantity);
-            // Laisser voir le rebond et le nouveau compteur avant de partir vers la page panier.
-            setTimeout(function () { form.submit(); }, 380);
-        }
-        setTimeout(land, DURATION);
-    });
+        return new Promise(function (resolve) {
+            setTimeout(function () {
+                flyer.outer.remove();
+                resolve();
+            }, DURATION);
+        });
+    }
 
     function buildFlyer(source, rect) {
         var outer = document.createElement('div');
@@ -99,21 +159,8 @@
         return { outer: outer, middle: middle, inner: inner };
     }
 
-    function bumpCart(cart, quantity) {
-        var badge = cart.querySelector('.cart-count');
-        if (!badge) {
-            badge = document.createElement('span');
-            badge.className = 'cart-count';
-            cart.appendChild(badge);
-        }
-        var current = parseInt(badge.textContent, 10) || 0;
-        var total = current + quantity;
-        badge.textContent = String(total);
-        var sr = document.createElement('span');
-        sr.className = 'sr-only';
-        sr.textContent = ' article' + (total > 1 ? 's' : '');
-        badge.appendChild(sr);
-
+    function bump(cart) {
+        if (!canAnimate) return;
         cart.animate(
             [
                 { transform: 'scale(1)' },
@@ -123,23 +170,16 @@
             ],
             { duration: 420, easing: 'ease-out' }
         );
-        badge.animate(
-            [
-                { transform: 'scale(.4)', backgroundColor: 'var(--ink, #0E3B3D)', color: '#fff' },
-                { transform: 'scale(1.35)', offset: 0.5 },
-                { transform: 'scale(1)' }
-            ],
-            { duration: 420, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }
-        );
+        var badge = cart.querySelector('.cart-count');
+        if (badge) {
+            badge.animate(
+                [
+                    { transform: 'scale(.4)', backgroundColor: 'var(--ink, #0E3B3D)', color: '#fff' },
+                    { transform: 'scale(1.35)', offset: 0.5 },
+                    { transform: 'scale(1)' }
+                ],
+                { duration: 420, easing: 'cubic-bezier(.3, 1.6, .5, 1)' }
+            );
+        }
     }
-
-    // Retour arrière depuis le panier (cache du navigateur) : le formulaire redevient utilisable.
-    window.addEventListener('pageshow', function (e) {
-        if (!e.persisted) return;
-        document.querySelectorAll('.buy-form[data-flying]').forEach(function (form) {
-            delete form.dataset.flying;
-            var busy = form.querySelector('[aria-busy]');
-            if (busy) busy.removeAttribute('aria-busy');
-        });
-    });
 })();

@@ -8,6 +8,7 @@ use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Commerce\Application\CartService;
 use App\Modules\Commerce\Application\CheckoutService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -19,35 +20,24 @@ class CartController extends Controller
         private CheckoutService $checkout,
     ) {}
 
-    public function show(): View|RedirectResponse
+    public function show(): View
     {
-        if ($this->cart->isEmpty()) {
-            return view('commerce::cart.show', [
-                'items' => [],
-                'subtotal' => 0,
-                'shipping' => $this->checkout->shippingFeeMinor(),
-                'total' => $this->checkout->shippingFeeMinor(),
-                'count' => 0,
-            ]);
-        }
-
-        $variantIds = array_keys($this->cart->items());
-        $variants = Variant::with('product')->whereIn('id', $variantIds)->get()->keyBy('id');
-        $lines = [];
-        foreach ($this->cart->items() as $vid => $item) {
-            $lines[] = ['item' => $item, 'variant' => $variants->get($vid)];
-        }
-
-        return view('commerce::cart.show', [
-            'lines' => $lines,
-            'subtotal' => $this->cart->subtotalMinor(),
-            'shipping' => $this->checkout->shippingFeeMinor(),
-            'total' => $this->checkout->totalMinor(),
-            'count' => $this->cart->count(),
-        ]);
+        return view('commerce::cart.show', $this->cartData());
     }
 
-    public function add(Request $request): RedirectResponse
+    /**
+     * Contenu du panneau latéral du panier (fragment HTML chargé par nasande-cart-drawer.js).
+     */
+    public function drawer(): View
+    {
+        return view('commerce::cart.drawer', $this->cartData());
+    }
+
+    /**
+     * Fiche produit et panneau latéral envoient en JavaScript (Accept: application/json) :
+     * réponse JSON, le visiteur reste sur sa page. Sans JavaScript : redirection comme avant.
+     */
+    public function add(Request $request): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'variant_id' => ['required', 'integer', 'exists:variants,id'],
@@ -57,29 +47,67 @@ class CartController extends Controller
         try {
             $this->cart->add((int) $data['variant_id'], (int) ($data['quantity'] ?? 1));
         } catch (\InvalidArgumentException $e) {
-            return back()->with('error', $e->getMessage());
+            return $this->failed($request, $e->getMessage());
         }
 
-        return redirect()->route('cart.show')->with('success', 'Produit ajouté au panier.');
+        return $this->done($request, 'Produit ajouté au panier.', redirect()->route('cart.show'));
     }
 
-    public function update(Request $request, int $variantId): RedirectResponse
+    public function update(Request $request, int $variantId): RedirectResponse|JsonResponse
     {
         $data = $request->validate(['quantity' => ['required', 'integer', 'min:0', 'max:99']]);
 
         try {
             $this->cart->update($variantId, (int) $data['quantity']);
         } catch (\InvalidArgumentException $e) {
-            return back()->with('error', $e->getMessage());
+            return $this->failed($request, $e->getMessage());
         }
 
-        return back()->with('success', 'Panier mis à jour.');
+        return $this->done($request, 'Panier mis à jour.', back());
     }
 
-    public function remove(int $variantId): RedirectResponse
+    public function remove(Request $request, int $variantId): RedirectResponse|JsonResponse
     {
         $this->cart->remove($variantId);
 
-        return back()->with('success', 'Article retiré.');
+        return $this->done($request, 'Article retiré.', back());
+    }
+
+    private function done(Request $request, string $message, RedirectResponse $redirect): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message, 'count' => $this->cart->count()]);
+        }
+
+        return $redirect->with('success', $message);
+    }
+
+    private function failed(Request $request, string $message): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message, 'count' => $this->cart->count()], 422);
+        }
+
+        return back()->with('error', $message);
+    }
+
+    /** @return array<string, mixed> */
+    private function cartData(): array
+    {
+        $lines = [];
+        if (! $this->cart->isEmpty()) {
+            $variants = Variant::with(['product.images', 'product.variants.images'])->whereIn('id', array_keys($this->cart->items()))->get()->keyBy('id');
+            foreach ($this->cart->items() as $vid => $item) {
+                $lines[] = ['item' => $item, 'variant' => $variants->get($vid)];
+            }
+        }
+
+        return [
+            'lines' => $lines,
+            'subtotal' => $this->cart->subtotalMinor(),
+            'shipping' => $this->checkout->shippingFeeMinor(),
+            'total' => $this->checkout->totalMinor(),
+            'count' => $this->cart->count(),
+        ];
     }
 }
