@@ -85,6 +85,32 @@ class ImageUploadSecurityTest extends TestCase
         Storage::disk('public')->assertMissing($media->path);
     }
 
+    public function test_edit_form_with_images_has_no_nested_form(): void
+    {
+        // Un <form> de suppression d'image imbriqué fermait le formulaire principal :
+        // le bouton « Enregistrer » se retrouvait hors formulaire et ne faisait rien.
+        $this->createProduct([UploadedFile::fake()->image('a.jpg', 100, 100)]);
+        $product = Product::firstOrFail();
+        $media = Media::firstOrFail();
+
+        $html = $this->actingAs($this->admin)
+            ->get(route('admin.products.edit', $product))
+            ->assertOk()
+            ->getContent();
+
+        $action = route('admin.products.update', $product);
+        $start = strpos($html, 'action="'.$action.'"');
+        $this->assertNotFalse($start);
+        $end = strpos($html, '</form>', $start);
+        $mainForm = substr($html, $start, $end - $start);
+
+        $this->assertStringNotContainsString('<form', $mainForm);
+        $this->assertStringContainsString('Enregistrer', $mainForm);
+        $this->assertStringContainsString('name="stock"', $mainForm);
+        $this->assertStringContainsString('form="remove-image-'.$media->id.'"', $mainForm);
+        $this->assertStringContainsString('id="remove-image-'.$media->id.'"', $html);
+    }
+
     public function test_image_shared_with_another_product_is_not_deleted(): void
     {
         $this->createProduct([UploadedFile::fake()->image('a.jpg', 100, 100)]);
