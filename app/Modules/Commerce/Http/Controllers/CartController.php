@@ -96,7 +96,7 @@ class CartController extends Controller
     {
         $lines = [];
         if (! $this->cart->isEmpty()) {
-            $variants = Variant::with('product.images')->whereIn('id', array_keys($this->cart->items()))->get()->keyBy('id');
+            $variants = Variant::with(['product.images', 'product.variants.images'])->whereIn('id', array_keys($this->cart->items()))->get()->keyBy('id');
             foreach ($this->cart->items() as $vid => $item) {
                 $lines[] = ['item' => $item, 'variant' => $variants->get($vid)];
             }
