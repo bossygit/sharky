@@ -32,7 +32,7 @@
                 @endforeach
             </ul>
             <p>Sous-total : {{ number_format($order->subtotal_minor, 0, ',', ' ') }} XAF</p>
-            <p>Livraison ({{ $order->delivery_city }}) : {{ number_format($order->shipping_minor, 0, ',', ' ') }} XAF</p>
+            <p>Livraison ({{ $order->delivery_city }}) : {{ $order->shipping_minor > 0 ? number_format($order->shipping_minor, 0, ',', ' ').' XAF' : 'offerte' }}</p>
             <p style="font-size:1.15rem;"><strong>Total : {{ $order->formattedTotal() }}</strong></p>
         </div>
     @else

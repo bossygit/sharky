@@ -41,7 +41,25 @@ class CommerceSetting extends Model
 
         return is_numeric($stored)
             ? (int) $stored
-            : (int) config('commerce.delivery.fee_minor', 1500);
+            : (int) config('commerce.delivery.fee_minor', 1000);
+    }
+
+    /** Montant des produits à partir duquel la livraison est offerte (0 : jamais offerte). */
+    public static function freeShippingThresholdMinor(): int
+    {
+        $stored = self::getValue('free_shipping_threshold_minor');
+
+        return is_numeric($stored)
+            ? (int) $stored
+            : (int) config('commerce.delivery.free_threshold_minor', 20000);
+    }
+
+    /** Frais de livraison d'une commande : offerts dès que les produits atteignent le seuil. */
+    public static function shippingFeeForSubtotal(int $subtotalMinor): int
+    {
+        $threshold = self::freeShippingThresholdMinor();
+
+        return $threshold > 0 && $subtotalMinor >= $threshold ? 0 : self::shippingFeeMinor();
     }
 
     /** Délai des produits sur commande, à lire après « livraison sous » (ex. « 2 à 5 jours »). */

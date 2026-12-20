@@ -7,7 +7,10 @@ return [
 
     'delivery' => [
         'city' => env('COMMERCE_DELIVERY_CITY', 'Brazzaville'),
-        'fee_minor' => (int) env('COMMERCE_SHIPPING_FEE', 1500),
+        'fee_minor' => (int) env('COMMERCE_SHIPPING_FEE', 1000),
+        // Livraison offerte quand le montant des produits atteint ce seuil (0 : jamais offerte).
+        // Modifiable dans l'admin (Paramètres commerce).
+        'free_threshold_minor' => (int) env('COMMERCE_FREE_SHIPPING_THRESHOLD', 20000),
     ],
 
     // Produits « sur commande » : délai par défaut, modifiable dans l'admin (Paramètres commerce).

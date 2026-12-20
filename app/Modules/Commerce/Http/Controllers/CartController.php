@@ -106,6 +106,7 @@ class CartController extends Controller
             'lines' => $lines,
             'subtotal' => $this->cart->subtotalMinor(),
             'shipping' => $this->checkout->shippingFeeMinor(),
+            'missingForFreeShipping' => $this->checkout->missingForFreeShippingMinor(),
             'total' => $this->checkout->totalMinor(),
             'count' => $this->cart->count(),
         ];

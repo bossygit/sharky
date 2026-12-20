@@ -56,8 +56,13 @@
         <p class="drawer-error notice notice-error" role="alert" hidden></p>
         <div class="drawer-summary">
             <p><span>Sous-total</span> <strong>{{ number_format($subtotal, 0, ',', ' ') }} XAF</strong></p>
-            <p><span>Livraison (Brazzaville)</span> <strong>{{ number_format($shipping, 0, ',', ' ') }} XAF</strong></p>
+            <p><span>Livraison (Brazzaville)</span> <strong>{{ $shipping > 0 ? number_format($shipping, 0, ',', ' ').' XAF' : 'Offerte' }}</strong></p>
             <p class="cart-total"><span>Total</span> <strong>{{ number_format($total, 0, ',', ' ') }} XAF</strong></p>
+            @if ($missingForFreeShipping > 0)
+                <p class="free-shipping-hint">Plus que <strong>{{ number_format($missingForFreeShipping, 0, ',', ' ') }} XAF</strong> d'achats pour la livraison offerte.</p>
+            @elseif ($shipping === 0)
+                <p class="free-shipping-hint is-free">La livraison vous est offerte.</p>
+            @endif
             @if (config('commerce.whatsapp.enabled'))
                 <form method="POST" action="{{ route('whatsapp.order.cart') }}">
                     @csrf

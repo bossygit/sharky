@@ -255,6 +255,8 @@
         .cart-total { font-size: 1.3rem; color: var(--ink); }
         .cart-summary .btn-whatsapp { width: 100%; margin-top: .75rem; }
         .cart-note { margin-top: .75rem; font-size: .9rem; }
+        .free-shipping-hint, .drawer-summary .free-shipping-hint { display: block; margin: .25rem 0 1rem; padding: .55rem .8rem; border-radius: var(--r-sm); background: #fff; color: var(--ink); font-size: .9rem; }
+        .free-shipping-hint.is-free { background: var(--aqua); font-weight: 600; }
         .notice { padding: .75rem 1rem; border-radius: var(--r-sm); background: var(--mist); color: var(--ink); }
         .notice-error { background: var(--danger-bg); color: var(--danger); }
         .empty-state { padding: 2.5rem; border-radius: var(--r-lg); background: var(--foam); text-align: center; }

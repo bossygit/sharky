@@ -81,7 +81,7 @@ final class WhatsAppOrderService
             }
 
             $subtotal = array_sum(array_column($lines, 'line_total_minor'));
-            $shipping = CommerceSetting::shippingFeeMinor();
+            $shipping = CommerceSetting::shippingFeeForSubtotal($subtotal);
 
             $order = Order::create([
                 'channel' => Order::CHANNEL_WHATSAPP,

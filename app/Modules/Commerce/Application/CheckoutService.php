@@ -26,9 +26,18 @@ class CheckoutService
         private PaymentManager $payments,
     ) {}
 
+    /** Frais de livraison du panier actuel (offerts au-delà du seuil). */
     public function shippingFeeMinor(): int
     {
-        return CommerceSetting::shippingFeeMinor();
+        return CommerceSetting::shippingFeeForSubtotal($this->cart->subtotalMinor());
+    }
+
+    /** Ce qu'il manque au panier pour la livraison offerte (0 : déjà offerte ou pas de seuil). */
+    public function missingForFreeShippingMinor(): int
+    {
+        $threshold = CommerceSetting::freeShippingThresholdMinor();
+
+        return $threshold > 0 ? max(0, $threshold - $this->cart->subtotalMinor()) : 0;
     }
 
     public function totalMinor(): int
@@ -58,7 +67,7 @@ class CheckoutService
             $lines = $this->lockAndValidateCart();
 
             $subtotal = array_sum(array_map(fn (array $l) => $l['unit_price_minor'] * $l['quantity'], $lines));
-            $shipping = $this->shippingFeeMinor();
+            $shipping = CommerceSetting::shippingFeeForSubtotal($subtotal);
             $total = $subtotal + $shipping;
 
             $order = $this->createOrderWithUniqueNumber([
