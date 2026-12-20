@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Commerce\Application\CartService;
 use App\Modules\Commerce\Application\CheckoutService;
+use App\Modules\Commerce\Domain\Models\CommerceSetting;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -107,6 +108,7 @@ class CartController extends Controller
             'subtotal' => $this->cart->subtotalMinor(),
             'shipping' => $this->checkout->shippingFeeMinor(),
             'missingForFreeShipping' => $this->checkout->missingForFreeShippingMinor(),
+            'freeShippingThreshold' => CommerceSetting::freeShippingThresholdMinor(),
             'total' => $this->checkout->totalMinor(),
             'count' => $this->cart->count(),
         ];

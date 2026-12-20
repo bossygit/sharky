@@ -19,6 +19,7 @@
             <a class="btn" href="{{ route('home') }}">Voir les produits</a>
         </div>
     @else
+        @include('commerce::cart.free-shipping')
         <table class="cart-table">
             <thead>
                 <tr><th>Produit</th><th>Prix</th><th>Quantité</th><th>Total</th><th><span class="sr-only">Retirer</span></th></tr>
@@ -57,11 +58,6 @@
             <p>Sous-total : <strong>{{ number_format($subtotal, 0, ',', ' ') }} XAF</strong></p>
             <p>Livraison (Brazzaville) : <strong>{{ $shipping > 0 ? number_format($shipping, 0, ',', ' ').' XAF' : 'Offerte' }}</strong></p>
             <p class="cart-total">Total : <strong>{{ number_format($total, 0, ',', ' ') }} XAF</strong></p>
-            @if ($missingForFreeShipping > 0)
-                <p class="free-shipping-hint">Plus que <strong>{{ number_format($missingForFreeShipping, 0, ',', ' ') }} XAF</strong> d'achats pour la livraison offerte.</p>
-            @elseif ($shipping === 0)
-                <p class="free-shipping-hint is-free">La livraison vous est offerte.</p>
-            @endif
             @if (config('commerce.whatsapp.enabled'))
                 <form method="POST" action="{{ route('whatsapp.order.cart') }}">
                     @csrf

@@ -41,6 +41,15 @@ class FreeShippingTest extends TestCase
         $this->assertSame(1000, CommerceSetting::shippingFeeForSubtotal(500000), '0 : jamais offerte');
     }
 
+    public function test_without_threshold_the_cart_shows_no_progress_bar(): void
+    {
+        CommerceSetting::setValue('free_shipping_threshold_minor', 0);
+        $variant = $this->variant('creme', 5000);
+        $this->post(route('cart.add'), ['variant_id' => $variant->id, 'quantity' => 1]);
+
+        $this->get(route('cart.show'))->assertOk()->assertDontSee('ship-progress');
+    }
+
     public function test_below_the_threshold_delivery_is_charged_and_the_cart_says_how_much_is_missing(): void
     {
         $variant = $this->variant('creme', 5000);
@@ -49,8 +58,12 @@ class FreeShippingTest extends TestCase
         $this->get(route('cart.show'))->assertOk()
             ->assertSee('<strong>1 000 XAF</strong>', false)
             ->assertSee('Total : <strong>6 000 XAF</strong>', false)
-            ->assertSee('Plus que <strong>15 000 XAF</strong> d\'achats pour la livraison offerte.', false);
-        $this->get(route('cart.drawer'))->assertOk()->assertSee('Plus que <strong>15 000 XAF</strong>', false);
+            ->assertSee('Plus que <strong>15 000 XAF</strong> pour profiter de la livraison offerte', false)
+            ->assertSee('style="--p: 25%"', false)
+            ->assertSee('aria-valuenow="5000"', false);
+        $this->get(route('cart.drawer'))->assertOk()
+            ->assertSee('Plus que <strong>15 000 XAF</strong>', false)
+            ->assertSee('class="ship-progress"', false);
 
         $order = app(WhatsAppOrderService::class)->place([$variant->id => 1]);
         $this->assertSame(1000, $order->shipping_minor);
@@ -66,7 +79,8 @@ class FreeShippingTest extends TestCase
         $this->get(route('cart.show'))->assertOk()
             ->assertSee('Livraison (Brazzaville) : <strong>Offerte</strong>', false)
             ->assertSee('Total : <strong>20 000 XAF</strong>', false)
-            ->assertSee('La livraison vous est offerte.')
+            ->assertSee('la livraison vous est <strong>offerte</strong>', false)
+            ->assertSee('class="ship-progress is-free" style="--p: 100%"', false)
             ->assertDontSee('Plus que');
 
         $this->post(route('whatsapp.order.cart'));

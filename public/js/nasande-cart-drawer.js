@@ -55,8 +55,12 @@
     }
 
     function render(html, refresh) {
+        // Jauge de livraison offerte : après une modification, le camion repart de sa position précédente.
+        var before = refresh ? content.querySelector('.ship-progress') : null;
         content.classList.toggle('is-refresh', !!refresh);
         content.innerHTML = html;
+        var after = content.querySelector('.ship-progress');
+        if (before && after) after.style.setProperty('--from', before.getAttribute('data-progress') + '%');
         content.querySelectorAll('.drawer-line').forEach(function (line, i) {
             line.style.setProperty('--i', i);
         });
