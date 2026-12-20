@@ -15,7 +15,7 @@ Articles :
 - {{ $item->title }} × {{ $item->quantity }} = {{ number_format($item->line_total_minor, 0, ',', ' ') }} {{ $order->currency_code }}
 @endforeach
 
-Frais de livraison : {{ number_format($order->shipping_minor, 0, ',', ' ') }} {{ $order->currency_code }}
+Frais de livraison : {{ $order->shipping_minor > 0 ? number_format($order->shipping_minor, 0, ',', ' ').' '.$order->currency_code : 'offerts' }}
 
 Statut : {{ $order->status }}
 

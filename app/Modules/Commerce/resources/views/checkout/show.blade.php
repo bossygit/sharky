@@ -16,7 +16,7 @@
 
     <div class="card" style="border:1px solid var(--c-border); padding:1rem; border-radius:8px; margin:1rem 0;">
         <p>Total à payer : <strong>{{ number_format($total, 0, ',', ' ') }} XAF</strong></p>
-        <p class="muted">Dont livraison {{ number_format($shipping, 0, ',', ' ') }} XAF</p>
+        <p class="muted">{{ $shipping > 0 ? 'Dont livraison '.number_format($shipping, 0, ',', ' ').' XAF' : 'Livraison offerte' }}</p>
     </div>
 
     <form method="POST" action="{{ route('checkout.store') }}">

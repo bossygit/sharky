@@ -69,8 +69,8 @@ class WhatsAppOrderTest extends TestCase
         $this->assertSame('pending', $order->payment_status);
         $this->assertNull($order->customer_name);
         $this->assertSame(7800, $order->subtotal_minor);
-        $this->assertSame(1500, $order->shipping_minor);
-        $this->assertSame(9300, $order->total_minor);
+        $this->assertSame(1000, $order->shipping_minor);
+        $this->assertSame(8800, $order->total_minor);
         $this->assertCount(1, $order->items);
         $this->assertSame(2, $order->items[0]->quantity);
         $this->assertNull($order->stock_reserved_at);
@@ -89,7 +89,7 @@ class WhatsAppOrderTest extends TestCase
             ->assertSee('Dernière étape : envoyez votre commande sur WhatsApp')
             ->assertSee($order->order_number)
             ->assertSee('href="'.route('order.whatsapp', $order->uuid).'"', false)
-            ->assertSee('5 400 XAF')
+            ->assertSee('4 900 XAF')
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
             ->assertDontSee('Un email de confirmation');
     }
@@ -107,7 +107,7 @@ class WhatsAppOrderTest extends TestCase
         $order = Order::with('items')->sole();
         $response->assertRedirect(route('order.show', $order->uuid));
         $this->assertSame(2, $order->items->count());
-        $this->assertSame(3900 * 2 + 2500 + 1500, $order->total_minor);
+        $this->assertSame(3900 * 2 + 2500 + 1000, $order->total_minor);
         $this->get(route('cart.show'))->assertSee('Votre panier est vide');
     }
 
@@ -142,8 +142,8 @@ class WhatsAppOrderTest extends TestCase
         $text = rawurldecode(substr($location, strlen('https://wa.me/242069937491?text=')));
         $this->assertStringContainsString('Commande '.$order->order_number, $text);
         $this->assertStringContainsString('- Produit savon × 2 : 7 800 FCFA', $text);
-        $this->assertStringContainsString('Livraison (Brazzaville) : 1 500 FCFA', $text);
-        $this->assertStringContainsString('Total : 9 300 FCFA', $text);
+        $this->assertStringContainsString('Livraison (Brazzaville) : 1 000 FCFA', $text);
+        $this->assertStringContainsString('Total : 8 800 FCFA', $text);
         $this->assertStringContainsString('Quartier et adresse de livraison :', $text);
         $this->assertStringContainsString(route('order.show', $order->uuid), $text);
 
@@ -245,7 +245,7 @@ class WhatsAppOrderTest extends TestCase
         $order = $this->whatsAppOrder([$variant->id => 1]);
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))
-            ->post(route('admin.orders.payment.confirm', $order), ['amount_received_minor' => 5400])
+            ->post(route('admin.orders.payment.confirm', $order), ['amount_received_minor' => $order->total_minor])
             ->assertSessionHas('success');
 
         $order->refresh();

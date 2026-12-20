@@ -7,6 +7,7 @@
             <a class="btn" href="{{ route('home') }}">Voir les produits</a>
         </div>
     @else
+        @include('commerce::cart.free-shipping')
         <ul class="drawer-lines">
             @foreach ($lines as $line)
                 @php
@@ -56,7 +57,7 @@
         <p class="drawer-error notice notice-error" role="alert" hidden></p>
         <div class="drawer-summary">
             <p><span>Sous-total</span> <strong>{{ number_format($subtotal, 0, ',', ' ') }} XAF</strong></p>
-            <p><span>Livraison (Brazzaville)</span> <strong>{{ number_format($shipping, 0, ',', ' ') }} XAF</strong></p>
+            <p><span>Livraison (Brazzaville)</span> <strong>{{ $shipping > 0 ? number_format($shipping, 0, ',', ' ').' XAF' : 'Offerte' }}</strong></p>
             <p class="cart-total"><span>Total</span> <strong>{{ number_format($total, 0, ',', ' ') }} XAF</strong></p>
             @if (config('commerce.whatsapp.enabled'))
                 <form method="POST" action="{{ route('whatsapp.order.cart') }}">

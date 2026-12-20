@@ -255,6 +255,23 @@
         .cart-total { font-size: 1.3rem; color: var(--ink); }
         .cart-summary .btn-whatsapp { width: 100%; margin-top: .75rem; }
         .cart-note { margin-top: .75rem; font-size: .9rem; }
+        /* Jauge vers la livraison offerte (commerce::cart.free-shipping) */
+        .ship-progress { margin: 1.25rem 0 1.5rem; padding: 1rem 1.1rem .8rem; border-radius: var(--r-md); background: var(--foam); }
+        .drawer-body > .ship-progress { margin: 1rem 1.4rem .25rem; }
+        .ship-progress-text { margin: 0 0 .85rem; font-size: .92rem; line-height: 1.4; color: var(--ink); }
+        .ship-check { display: inline-block; vertical-align: -4px; margin-right: .3rem; width: 18px; height: 18px; padding: 2px; border-radius: 50%; background: var(--ink); color: #fff; }
+        .ship-track { position: relative; height: 8px; margin: 0 14px 0 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+        .ship-fill { position: relative; height: 100%; width: var(--p); min-width: 8px; border-radius: inherit; background: linear-gradient(90deg, var(--aqua), var(--deep)); animation: ship-grow 1.1s cubic-bezier(.22, 1, .36, 1) both; }
+        @keyframes ship-grow { from { width: var(--from, 0%); } }
+        .ship-truck { position: absolute; right: -16px; top: 50%; width: 30px; height: 24px; margin-top: -19px; color: var(--ink); animation: ship-bob .5s ease-in-out 3 alternate; }
+        .ship-truck svg { width: 100%; height: 100%; display: block; }
+        @keyframes ship-bob { to { transform: translateY(-2px) rotate(-2deg); } }
+        .ship-scale { display: flex; justify-content: space-between; margin-top: .45rem; font-size: .72rem; letter-spacing: .04em; color: var(--muted); }
+        .ship-progress.is-free { background: linear-gradient(135deg, var(--foam), #d9f0ef); }
+        .ship-progress.is-free .ship-fill { background: linear-gradient(90deg, var(--aqua), var(--wa)); }
+        .ship-progress.is-free .ship-truck { color: var(--wa); animation: ship-arrive .6s cubic-bezier(.3, 1.6, .5, 1) 1s both; }
+        @keyframes ship-arrive { 0% { transform: translateX(0); } 50% { transform: translateX(3px) scale(1.18); } 100% { transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .ship-fill, .ship-truck, .ship-progress.is-free .ship-truck { animation: none; } }
         .notice { padding: .75rem 1rem; border-radius: var(--r-sm); background: var(--mist); color: var(--ink); }
         .notice-error { background: var(--danger-bg); color: var(--danger); }
         .empty-state { padding: 2.5rem; border-radius: var(--r-lg); background: var(--foam); text-align: center; }

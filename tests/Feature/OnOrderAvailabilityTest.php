@@ -95,7 +95,7 @@ class OnOrderAvailabilityTest extends TestCase
 
         $this->assertStringContainsString('- Produit savon × 5 : 19 500 FCFA (sur commande)', $text);
         $this->assertStringContainsString('- Produit creme × 1 : 2 000 FCFA'."\n", $text);
-        $this->assertStringContainsString("Total : 23 000 FCFA\nProduits sur commande : livraison sous 2 à 5 jours.", $text);
+        $this->assertStringContainsString("Livraison (Brazzaville) : offerte\nTotal : 21 500 FCFA\nProduits sur commande : livraison sous 2 à 5 jours.", $text);
     }
 
     public function test_message_without_on_order_items_is_unchanged(): void

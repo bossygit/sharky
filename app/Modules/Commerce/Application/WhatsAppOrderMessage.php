@@ -27,7 +27,7 @@ final class WhatsAppOrderMessage
             $lines[] = sprintf('- %s × %d : %s%s', $item->title, $item->quantity, $this->money($item->line_total_minor), $itemOnOrder ? ' (sur commande)' : '');
         }
         $lines[] = 'Sous-total : '.$this->money($order->subtotal_minor);
-        $lines[] = sprintf('Livraison (%s) : %s', $order->delivery_city, $this->money($order->shipping_minor));
+        $lines[] = sprintf('Livraison (%s) : %s', $order->delivery_city, $order->shipping_minor > 0 ? $this->money($order->shipping_minor) : 'offerte');
         $lines[] = 'Total : '.$this->money($order->total_minor);
         if ($onOrder) {
             $lines[] = 'Produits sur commande : livraison sous '.CommerceSetting::onOrderDelay().'.';
