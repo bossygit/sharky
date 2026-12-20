@@ -141,11 +141,41 @@
                             <span>Rien n'est payé sur le site&nbsp;: vous convenez avec nous de la livraison et du paiement (à la livraison ou par Mobile Money) sur WhatsApp.</span>
                         </p>
                     @endif
-                @elseif (config('commerce.whatsapp.enabled'))
+                @else
+                    {{-- Rupture : alerte « retour en stock » par WhatsApp (StockAlertService). --}}
+                    <form method="POST" action="{{ route('stock-alert.store') }}" class="stock-alert" id="alerte-stock">
+                        @csrf
+                        <input type="hidden" name="variant_id" value="{{ $variant->id }}">
+                        <p class="stock-alert-title">
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+                            <strong>Prévenez-moi sur WhatsApp quand il revient</strong>
+                        </p>
+                        @if (session('stock_alert'))
+                            <p class="stock-alert-done" role="status">{{ session('stock_alert') }}</p>
+                        @else
+                            <div class="stock-alert-row">
+                                <label for="stock-alert-phone" class="sr-only">Votre numéro WhatsApp</label>
+                                <input id="stock-alert-phone" type="tel" name="phone" inputmode="tel" autocomplete="tel" required maxlength="32"
+                                       placeholder="Votre numéro WhatsApp (ex. 06 993 74 91)" value="{{ old('phone') }}"
+                                       @if ($errors->stockAlert->has('phone')) aria-invalid="true" aria-describedby="stock-alert-error" @endif>
+                                {{-- Champ piège pour les robots, invisible pour les visiteurs. --}}
+                                <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="stock-alert-trap">
+                                <button type="submit" class="btn" data-ga-event="alerte_stock"
+                                        data-ga-params="{{ json_encode(['produit' => $product->title]) }}">M'alerter</button>
+                            </div>
+                            @if ($errors->stockAlert->has('phone'))
+                                <p class="stock-alert-error" id="stock-alert-error" role="alert">{{ $errors->stockAlert->first('phone') }}</p>
+                            @endif
+                            <p class="muted stock-alert-note">Un seul message, dès que le produit est de nouveau disponible. Votre numéro ne sert qu'à cela.</p>
+                        @endif
+                    </form>
+                @endif
+
+                @if ($variant && ! $variant->isOrderable() && config('commerce.whatsapp.enabled'))
                     {{-- Rupture : plutôt qu'une impasse, une conversation (commande possible, retour en stock, équivalent). --}}
                     @inject('whatsAppMessage', \App\Modules\Commerce\Application\WhatsAppOrderMessage::class)
                     <div class="whatsapp-request">
-                        <p class="muted">Momentanément indisponible. Écrivez-nous : nous vous disons quand il revient, ou nous vous proposons un équivalent.</p>
+                        <p class="muted">Une question, ou besoin d'un équivalent tout de suite ? Écrivez-nous.</p>
                         <a class="btn-whatsapp" target="_blank" rel="noopener nofollow"
                            href="{{ $whatsAppMessage->productRequestUrl($product->title, url($product->canonical_path)) }}"
                            data-ga-event="whatsapp_rupture"

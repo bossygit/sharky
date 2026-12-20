@@ -13,6 +13,7 @@ use App\Modules\Admin\Http\Controllers\OrderAdminController;
 use App\Modules\Admin\Http\Controllers\PasswordResetController;
 use App\Modules\Admin\Http\Controllers\ProductController;
 use App\Modules\Admin\Http\Controllers\SearchSynonymController;
+use App\Modules\Admin\Http\Controllers\StockAlertAdminController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -61,6 +62,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('orders/{order}/status', [OrderAdminController::class, 'updateStatus'])->middleware('can:manage-orders')->name('orders.status');
         Route::post('orders/{order}/customer', [OrderAdminController::class, 'updateCustomer'])->middleware('can:manage-orders')->name('orders.customer');
         Route::post('orders/{order}/payment/confirm', [OrderAdminController::class, 'confirmPayment'])->middleware('can:manage-orders')->name('orders.payment.confirm');
+
+        // Alertes « retour en stock » : numéros WhatsApp des visiteurs = données clients.
+        Route::get('stock-alerts', [StockAlertAdminController::class, 'index'])->middleware('can:view-customer-data')->name('stock-alerts.index');
+        Route::post('stock-alerts/{alert}/send', [StockAlertAdminController::class, 'send'])->middleware(['can:view-customer-data', 'can:manage-orders'])->name('stock-alerts.send');
+        Route::delete('stock-alerts/{alert}', [StockAlertAdminController::class, 'destroy'])->middleware(['can:view-customer-data', 'can:manage-orders'])->name('stock-alerts.destroy');
 
         Route::middleware('can:manage-commerce-settings')->group(function () {
             Route::get('commerce/settings', [CommerceSettingsController::class, 'edit'])->name('commerce.settings');

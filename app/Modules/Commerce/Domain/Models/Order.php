@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Domain\Models;
 
 use App\Models\User;
 use App\Modules\Catalog\Domain\Models\Variant;
+use App\Modules\Commerce\Application\StockAlertService;
 use App\Modules\Commerce\Domain\Exceptions\InvalidOrderTransition;
 use App\Modules\Commerce\Domain\OrderStatus;
 use App\Modules\Commerce\Domain\PaymentStatus;
@@ -352,6 +353,12 @@ class Order extends Model
 
         $this->stock_released_at = now();
         $this->save();
+
+        // Stock remis en vente : prévient les visiteurs inscrits aux alertes « retour en stock ».
+        $alerts = app(StockAlertService::class);
+        foreach (Variant::query()->whereKey($this->items()->whereNotNull('variant_id')->pluck('variant_id'))->get() as $variant) {
+            $alerts->release($variant);
+        }
     }
 
     public function recordHistory(

@@ -40,6 +40,18 @@ return [
         'ga4_id' => env('ANALYTICS_GA4_ID'),
     ],
 
+    // API WhatsApp Business de Meta (Cloud API) : envoi automatique des alertes « retour en stock ».
+    // Vide : les alertes s'envoient à la main depuis l'admin (Ventes → Alertes stock).
+    // Le modèle (template) doit être approuvé par Meta, catégorie « Utilitaire », avec deux variables :
+    // {{1}} = produit, {{2}} = lien. Voir deploy/README.md.
+    'whatsapp_cloud' => [
+        'token' => env('WHATSAPP_CLOUD_TOKEN'),
+        'phone_number_id' => env('WHATSAPP_CLOUD_PHONE_NUMBER_ID'),
+        'stock_alert_template' => env('WHATSAPP_CLOUD_STOCK_ALERT_TEMPLATE', 'retour_en_stock'),
+        'language' => env('WHATSAPP_CLOUD_LANGUAGE', 'fr'),
+        'api_version' => env('WHATSAPP_CLOUD_API_VERSION', 'v23.0'),
+    ],
+
     // Export Drupal utilisé par `migrate:from-drupal` (dossier relatif à la racine).
     'drupal' => [
         'export_dir' => env('DRUPAL_EXPORT_DIR', './out'),

@@ -6,6 +6,7 @@ use App\Modules\Commerce\Http\Controllers\CartController;
 use App\Modules\Commerce\Http\Controllers\CheckoutController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentWebhookController;
+use App\Modules\Commerce\Http\Controllers\StockAlertController;
 use App\Modules\Commerce\Http\Controllers\WhatsAppOrderController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,9 @@ Route::middleware('throttle:10,1')->group(function () {
     Route::post('/commande/whatsapp', [WhatsAppOrderController::class, 'fromProduct'])->name('whatsapp.order.product');
     Route::post('/panier/whatsapp', [WhatsAppOrderController::class, 'fromCart'])->name('whatsapp.order.cart');
 });
+// Alerte « retour en stock » par WhatsApp (fiche d'un produit indisponible).
+Route::post('/alerte-stock', [StockAlertController::class, 'store'])->middleware('throttle:5,1')->name('stock-alert.store');
+
 Route::get('/commande/{uuid}/whatsapp', [WhatsAppOrderController::class, 'open'])->name('order.whatsapp');
 
 // SEC-09 : débit borné sur les webhooks (URLs inchangées).

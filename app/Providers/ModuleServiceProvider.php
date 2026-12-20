@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Modules\Catalog\Domain\Models\Product;
+use App\Modules\Catalog\Domain\Models\Variant;
+use App\Modules\Commerce\Application\StockAlertService;
 use App\Modules\Demand\Application\CaptureDemandFromSearch;
 use App\Modules\Search\Domain\Events\SearchReturnedNoResults;
 use Illuminate\Console\Command;
@@ -70,6 +73,19 @@ class ModuleServiceProvider extends ServiceProvider
             SearchReturnedNoResults::class,
             CaptureDemandFromSearch::class,
         );
+
+        // Alertes « retour en stock » (Commerce) : un produit redevient commandable (stock remis,
+        // « sur commande », variante réactivée, produit publié) → les visiteurs inscrits sont prévenus.
+        Event::listen('eloquent.saved: '.Variant::class, function (Variant $variant): void {
+            if ($variant->wasChanged(['stock', 'on_order', 'status'])) {
+                app(StockAlertService::class)->release($variant);
+            }
+        });
+        Event::listen('eloquent.saved: '.Product::class, function (Product $product): void {
+            if ($product->wasChanged('status')) {
+                app(StockAlertService::class)->releaseProduct($product);
+            }
+        });
     }
 
     private function loadModuleCommands(): void

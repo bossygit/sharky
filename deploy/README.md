@@ -72,6 +72,27 @@ sudo supervisorctl status nasande-worker
 
 Vérifier : `php artisan queue:work database --once` doit consommer un job.
 
+## 3 bis. Alertes « retour en stock » par WhatsApp
+Sur la fiche d'un produit indisponible, le visiteur laisse son numéro WhatsApp. Dès que le
+produit redevient commandable (stock remis, « sur commande », variante réactivée, produit
+publié), ses alertes passent « à prévenir ».
+
+- **Sans configuration** : l'admin (Ventes → Alertes stock) liste les clients à prévenir.
+  « Envoyer sur WhatsApp » ouvre la conversation avec le message pré-rempli (envoyé depuis le
+  WhatsApp de la boutique) et marque l'alerte comme envoyée.
+- **Envoi automatique** (API WhatsApp Business de Meta, payante au message) :
+  1. Dans le gestionnaire WhatsApp de Meta, créer un modèle **Utilitaire**, langue *Français*,
+     nommé `retour_en_stock`, corps :
+     `Bonne nouvelle : {{1}} est de nouveau disponible sur nasande.cg. Commandez-le ici : {{2}}`
+     `Vous recevez ce message car vous avez demandé à être prévenu(e) de son retour.`
+  2. Renseigner `WHATSAPP_CLOUD_TOKEN` (jeton d'un utilisateur système, permanent) et
+     `WHATSAPP_CLOUD_PHONE_NUMBER_ID` dans `.env`, puis `php artisan config:cache`.
+  3. Les envois passent par la queue (`SendStockAlertJob`, 3 essais) : le worker du §3 est
+     nécessaire. Un envoi en échec reste « à prévenir » dans l'admin, avec l'erreur.
+- Rattrapage et purge : `php artisan stock-alerts:sweep` (planifié toutes les heures si
+  `schedule:run` tourne en cron) libère les alertes des produits revenus par un autre chemin
+  que l'admin et supprime les alertes envoyées depuis plus de 90 jours.
+
 ## 4. Déploiements suivants (via CI/CD)
 Le push sur `main` déclenche `.github/workflows/deploy.yml`. Une pull request vers `main`
 exécute les mêmes contrôles, sans déployer.

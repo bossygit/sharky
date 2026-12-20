@@ -121,6 +121,9 @@
             @can('view-orders')
                 <a href="{{ route('admin.orders.index') }}" @class(['active' => request()->routeIs('admin.orders.*')])>Commandes</a>
             @endcan
+            @can('view-customer-data')
+                <a href="{{ route('admin.stock-alerts.index') }}" @class(['active' => request()->routeIs('admin.stock-alerts.*')])>Alertes stock</a>
+            @endcan
             @can('manage-commerce-settings')
                 <a href="{{ route('admin.commerce.settings') }}" @class(['active' => request()->routeIs('admin.commerce.*')])>Commerce</a>
             @endcan
