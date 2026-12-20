@@ -110,6 +110,15 @@ class StorefrontDesignTest extends TestCase
         }
     }
 
+    public function test_add_to_cart_animation_is_loaded_only_when_the_product_can_be_added(): void
+    {
+        $this->product('dispo', 'Crème disponible', price: 4200, stock: 5);
+        $this->product('rupture', 'Savon épuisé', price: 1500, stock: 0);
+
+        $this->get('/produits/dispo')->assertOk()->assertSee('/js/nasande-cart-fly.js?v=', false);
+        $this->get('/produits/rupture')->assertOk()->assertDontSee('nasande-cart-fly.js', false);
+    }
+
     private function product(string $slug, string $title, int $price, int $stock, bool $featured = false): Product
     {
         $product = Product::create([
