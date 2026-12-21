@@ -42,6 +42,19 @@ class WhatsAppOrderTest extends TestCase
             ->assertSee('formaction="'.route('whatsapp.order.product').'"', false);
     }
 
+    public function test_mobile_buy_bar_is_only_present_when_the_product_can_be_ordered(): void
+    {
+        $this->product('savon', 3900);
+        $this->product('rupture', 3900, stock: 0);
+
+        $this->get('/produits/savon')->assertOk()
+            ->assertSee('<body class="has-buy-bar">', false)
+            ->assertSee('<div class="buy-bar">', false);
+        $this->get('/produits/rupture')->assertOk()
+            ->assertDontSee('<body class="has-buy-bar">', false)
+            ->assertDontSee('<div class="buy-bar">', false);
+    }
+
     public function test_without_whatsapp_mode_the_product_page_and_cart_keep_the_site_checkout(): void
     {
         config(['commerce.whatsapp.enabled' => false]);

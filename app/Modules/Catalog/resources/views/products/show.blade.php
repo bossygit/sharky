@@ -15,6 +15,9 @@
 @section('meta_description', $metaDesc)
 @section('canonical', url($product->canonical_path))
 @section('og_type', 'product')
+@if ($variant && $variant->isOrderable())
+    @section('body_class', 'has-buy-bar')
+@endif
 @section('og_title', $product->title)
 @section('og_description', $metaDesc)
 @if ($primaryImage)
@@ -120,9 +123,13 @@
                             <label for="qty">Quantité</label>
                             <input id="qty" type="number" name="quantity" value="1" min="1" max="99">
                         </div>
-                        <button type="submit" class="btn btn-lg">
-                            Ajouter au panier
-                        </button>
+                        {{-- Mobile : barre fixée en bas de l'écran, toujours visible. Ordinateur : simple bouton du formulaire. --}}
+                        <div class="buy-bar">
+                            <span class="buy-bar-price">{{ $variant->formatted_price }}</span>
+                            <button type="submit" class="btn btn-lg">
+                                Ajouter au panier
+                            </button>
+                        </div>
                         @if (config('commerce.whatsapp.enabled'))
                             {{-- Même formulaire (produit et quantité) : la commande part sur WhatsApp. --}}
                             {{-- data-ga-* : clic compté dans Google Analytics (script du layout), valeur = prix × quantité. --}}

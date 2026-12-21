@@ -218,6 +218,7 @@
         .buy-form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
         .buy-form .qty { display: flex; align-items: center; gap: .6rem; flex-basis: 100%; }
         .buy-form .qty input { width: 4.5rem; text-align: center; }
+        .buy-bar-price { display: none; }
         .buy-note { display: flex; gap: .5rem; align-items: flex-start; margin-top: 1rem; font-size: .9rem; color: var(--muted); }
         .buy-note svg { flex: none; margin-top: .15rem; color: var(--deep); }
         /* Commande par WhatsApp : bleu-vert profond, contraste 6,0:1 avec le blanc. */
@@ -343,6 +344,15 @@
         .cart-toast { position: fixed; left: 50%; bottom: 1.5rem; z-index: 950; max-width: 90vw; padding: .75rem 1.2rem; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; box-shadow: var(--shadow-md); transform: translate(-50%, 1rem); opacity: 0; transition: opacity .25s ease, transform .25s ease; pointer-events: none; }
         .cart-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
         .cart-toast.is-error { background: var(--danger); }
+        /* Fiche produit sur mobile : le bouton d'achat reste visible en bas de l'écran pendant le défilement. */
+        @media (max-width: 819.98px) {
+            .buy-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -10px 30px -16px rgba(14, 59, 61, .35); }
+            .buy-bar-price { display: block; flex: none; font-size: 1.15rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+            .buy-bar .btn { flex: 1; min-width: 0; padding-inline: .5rem; white-space: nowrap; background: var(--ink); color: #fff; }
+            /* La barre ne masque ni la fin de la page ni les messages du panier. */
+            .has-buy-bar { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+            .has-buy-bar .cart-toast { bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)); }
+        }
         @media (prefers-reduced-motion: reduce) { .drawer-panel, .drawer-overlay { transition: none; } .cart-drawer.is-open .drawer-line { animation: none; } }
 
         /* Pied de page */
@@ -400,7 +410,7 @@
         </script>
     @endif
 </head>
-<body>
+<body class="@yield('body_class')">
     <a class="skip-link" href="#content">Aller au contenu</a>
 
     @include('catalog::partials.header')

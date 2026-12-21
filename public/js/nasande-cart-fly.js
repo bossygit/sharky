@@ -41,7 +41,7 @@
             });
         });
 
-        var flight = canAnimate ? fly(cart) : Promise.resolve();
+        var flight = canAnimate ? fly(cart, button) : Promise.resolve();
 
         Promise.all([request, flight]).then(function (results) {
             var result = results[0];
@@ -90,10 +90,15 @@
         }, 1800);
     }
 
-    function fly(cart) {
+    function fly(cart, button) {
         var source = document.querySelector('.product-gallery .gallery-main img');
         var form = document.querySelector('.buy-form');
         var start = (source || form).getBoundingClientRect();
+        // Photo hors de l'écran (bouton fixe sur mobile, page défilée) : le vol part du bouton.
+        if (button && (start.bottom <= 0 || start.top >= window.innerHeight)) {
+            var from = button.getBoundingClientRect();
+            start = { left: from.left + from.width / 2 - 45, top: from.top - 45, width: 90, height: 90 };
+        }
         var icon = cart.querySelector('svg') || cart;
         var end = icon.getBoundingClientRect();
 
