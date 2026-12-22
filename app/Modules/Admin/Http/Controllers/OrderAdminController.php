@@ -47,26 +47,29 @@ class OrderAdminController extends Controller
     }
 
     /** Changement de statut contrôlé (PAY-03) : seules les transitions autorisées sont acceptées. */
-    public function updateStatus(Request $request, Order $order): RedirectResponse
+    public function updateStatus(Request $request, Order $order, ManualPaymentConfirmation $confirmation): RedirectResponse
     {
         $data = $request->validate([
             'status' => ['required', Rule::enum(OrderStatus::class)],
-            // « paid » est exclu : il passe uniquement par la confirmation de paiement.
-            'payment_status' => ['nullable', Rule::enum(PaymentStatus::class)->except([PaymentStatus::Paid])],
+            'payment_status' => ['nullable', Rule::enum(PaymentStatus::class)],
+            'transaction_id' => ['nullable', 'string', 'max:128'],
             'note' => ['nullable', 'string', 'max:1000'],
         ]);
 
         try {
-            DB::transaction(function () use ($order, $data, $request) {
+            DB::transaction(function () use ($order, $data, $request, $confirmation) {
                 $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
                 $actor = $request->user()?->id;
 
                 $order->transitionTo(OrderStatus::from($data['status']), 'admin', $actor, $data['note'] ?? null);
-                if (! empty($data['payment_status'])) {
+                if (($data['payment_status'] ?? null) === PaymentStatus::Paid->value) {
+                    // « payé » vaut encaissement du total : même confirmation tracée que le formulaire dédié.
+                    $confirmation->confirm($order, $request->user(), $data['transaction_id'] ?? null, (int) $order->total_minor, $data['note'] ?? null);
+                } elseif (! empty($data['payment_status'])) {
                     $order->changePaymentStatus(PaymentStatus::from($data['payment_status']), 'admin', $actor, $data['note'] ?? null);
                 }
             });
-        } catch (InvalidOrderTransition $e) {
+        } catch (PaymentConfirmationRejected|InvalidOrderTransition $e) {
             return back()->with('error', $e->getMessage());
         }
 

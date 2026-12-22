@@ -27,11 +27,16 @@ final class ManualPaymentConfirmation
     /** Moyens de paiement pour lesquels l'identifiant de transaction est exigé. */
     private const REQUIRES_TRANSACTION_ID = ['airtel_money', 'mtn_momo'];
 
+    public static function requiresTransactionId(Order $order): bool
+    {
+        return in_array($order->payment_method, self::REQUIRES_TRANSACTION_ID, true);
+    }
+
     /** @throws PaymentConfirmationRejected */
     public function confirm(Order $order, User $actor, ?string $transactionId, int $amountReceivedMinor, ?string $note = null): OrderPayment
     {
         $transactionId = $transactionId !== null ? trim($transactionId) : '';
-        if ($transactionId === '' && in_array($order->payment_method, self::REQUIRES_TRANSACTION_ID, true)) {
+        if ($transactionId === '' && self::requiresTransactionId($order)) {
             throw new PaymentConfirmationRejected('L\'identifiant de transaction opérateur est obligatoire pour ce moyen de paiement.');
         }
 

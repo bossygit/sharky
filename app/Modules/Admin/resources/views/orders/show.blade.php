@@ -3,11 +3,13 @@
 @section('title', 'Commande '.$order->order_number)
 
 @php
+    use App\Modules\Commerce\Application\ManualPaymentConfirmation;
     use App\Modules\Commerce\Domain\OrderStatus;
     use App\Modules\Commerce\Domain\PaymentStatus;
     $status = $order->statusEnum();
     $paymentStatus = $order->paymentStatusEnum();
-    $requiresTransactionId = in_array($order->payment_method, ['airtel_money', 'mtn_momo'], true);
+    $requiresTransactionId = ManualPaymentConfirmation::requiresTransactionId($order);
+    $canMarkPaid = ! in_array($paymentStatus, [null, PaymentStatus::Paid, PaymentStatus::Refunded], true) && $status !== OrderStatus::Cancelled;
     $customerContact = implode(' · ', array_filter([$order->customer_email, $order->customer_phone]));
 @endphp
 
@@ -151,10 +153,17 @@
                 <label for="payment_status">Statut paiement</label>
                 <select id="payment_status" name="payment_status">
                     <option value="">— inchangé —</option>
+                    @if ($canMarkPaid)
+                        <option value="{{ PaymentStatus::Paid->value }}">{{ PaymentStatus::Paid->label() }} (total de {{ $order->formattedTotal() }} reçu)</option>
+                    @endif
                     @foreach ($paymentStatus?->manualTransitions() ?? [] as $next)
                         <option value="{{ $next->value }}">{{ $next->label() }}</option>
                     @endforeach
                 </select>
+                @if ($canMarkPaid && $requiresTransactionId)
+                    <label for="status_transaction_id">Identifiant de transaction Mobile Money (obligatoire si « payé »)</label>
+                    <input id="status_transaction_id" name="transaction_id" maxlength="128">
+                @endif
                 <label for="status_note">Note (motif)</label>
                 <input id="status_note" name="note" maxlength="1000">
                 <button class="btn btn-primary" type="submit" style="margin-top:1rem;">Enregistrer</button>

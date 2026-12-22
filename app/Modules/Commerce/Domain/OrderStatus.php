@@ -12,6 +12,8 @@ namespace App\Modules\Commerce\Domain;
  *      └──► preparing   └──► cancelled └──► cancelled  └── cancelled ◄┘ (retour en préparation possible)
  *
  * `pending` → `preparing` couvre le paiement à la livraison (préparé avant d'être payé).
+ * `delivered` est accessible depuis toute commande en cours : la boutique peut enregistrer une
+ * livraison déjà faite sans passer par chaque étape.
  * `delivered` et `cancelled` sont terminaux.
  */
 enum OrderStatus: string
@@ -28,10 +30,10 @@ enum OrderStatus: string
     public function allowedTransitions(): array
     {
         return match ($this) {
-            self::Pending => [self::AwaitingPayment, self::Paid, self::Preparing, self::Cancelled],
-            self::AwaitingPayment => [self::Paid, self::Preparing, self::Cancelled],
-            self::Paid => [self::Preparing, self::Cancelled],
-            self::Preparing => [self::OutForDelivery, self::Cancelled],
+            self::Pending => [self::AwaitingPayment, self::Paid, self::Preparing, self::Delivered, self::Cancelled],
+            self::AwaitingPayment => [self::Paid, self::Preparing, self::Delivered, self::Cancelled],
+            self::Paid => [self::Preparing, self::Delivered, self::Cancelled],
+            self::Preparing => [self::OutForDelivery, self::Delivered, self::Cancelled],
             self::OutForDelivery => [self::Delivered, self::Preparing, self::Cancelled],
             self::Delivered, self::Cancelled => [],
         };
