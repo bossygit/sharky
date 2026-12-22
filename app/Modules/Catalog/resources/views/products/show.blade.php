@@ -142,10 +142,17 @@
                         @if (config('commerce.whatsapp.enabled'))
                             {{-- Même formulaire (produit et quantité) : la commande part sur WhatsApp. --}}
                             {{-- data-ga-* : clic compté dans Google Analytics (script du layout), valeur = prix × quantité. --}}
+                            @php
+                                // Item GA4 pour l'événement ecommerce add_to_cart (nommage recommandé par Google).
+                                $gaItem = \App\Modules\Commerce\Application\Ga4Items::fromProductVariant($product, $variant);
+                            @endphp
                             <button type="submit" formaction="{{ route('whatsapp.order.product') }}" class="btn-whatsapp btn-whatsapp-lg"
                                     data-ga-event="whatsapp_commande"
                                     data-ga-params="{{ json_encode(['emplacement' => 'fiche_produit', 'produit' => $product->title, 'currency' => $variant->currency_code]) }}"
-                                    data-ga-unit-value="{{ $variant->price_minor }}">
+                                    data-ga-unit-value="{{ $variant->price_minor }}"
+                                    data-ga-ecommerce="add_to_cart"
+                                    data-ga-currency="{{ $variant->currency_code }}"
+                                    data-ga-items="{{ json_encode([$gaItem]) }}">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20Z"/></svg>
                                 Commander sur WhatsApp
                             </button>

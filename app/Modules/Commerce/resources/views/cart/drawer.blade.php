@@ -65,11 +65,18 @@
             <p><span>Livraison (Brazzaville)</span> <strong>{{ $shipping > 0 ? number_format($shipping, 0, ',', ' ').' XAF' : 'Offerte' }}</strong></p>
             <p class="cart-total"><span>Total</span> <strong>{{ number_format($total, 0, ',', ' ') }} XAF</strong></p>
             @if (config('commerce.whatsapp.enabled'))
+                @php
+                    // Items GA4 pour l'événement ecommerce add_to_cart (nommage recommandé par Google).
+                    $gaItems = \App\Modules\Commerce\Application\Ga4Items::fromCartLines($lines);
+                @endphp
                 <form method="POST" action="{{ route('whatsapp.order.cart') }}">
                     @csrf
                     <button type="submit" class="btn-whatsapp btn-whatsapp-lg"
                             data-ga-event="whatsapp_commande"
-                            data-ga-params="{{ json_encode(['emplacement' => 'panneau_panier', 'value' => $subtotal, 'currency' => 'XAF', 'articles' => count($lines)]) }}">
+                            data-ga-params="{{ json_encode(['emplacement' => 'panneau_panier', 'value' => $subtotal, 'currency' => 'XAF', 'articles' => count($lines)]) }}"
+                            data-ga-ecommerce="add_to_cart"
+                            data-ga-currency="XAF"
+                            data-ga-items="{{ json_encode($gaItems) }}">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.3L4 20Z"/></svg>
                         Commander sur WhatsApp
                     </button>

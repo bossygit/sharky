@@ -100,7 +100,10 @@ class WhatsAppRequestAndTrackingTest extends TestCase
             ->assertSee("document.addEventListener('click'", false)
             ->assertSee('data-ga-event="whatsapp_commande"', false)
             ->assertSee('data-ga-unit-value="3900"', false)
-            ->assertSee('data-ga-params="'.e(json_encode(['emplacement' => 'fiche_produit', 'produit' => 'Produit savon', 'currency' => 'XAF'])).'"', false);
+            ->assertSee('data-ga-params="'.e(json_encode(['emplacement' => 'fiche_produit', 'produit' => 'Produit savon', 'currency' => 'XAF'])).'"', false)
+            ->assertSee('data-ga-ecommerce="add_to_cart"', false)
+            ->assertSee('data-ga-currency="XAF"', false)
+            ->assertSee('data-ga-items="'.e(json_encode([['item_id' => $savon->sku, 'item_name' => 'Produit savon', 'price' => 3900, 'quantity' => 1]])).'"', false);
 
         $this->get('/produits/rare')->assertOk()
             ->assertSee('data-ga-event="whatsapp_rupture"', false)
@@ -109,7 +112,9 @@ class WhatsAppRequestAndTrackingTest extends TestCase
         $this->post(route('cart.add'), ['variant_id' => $savon->id, 'quantity' => 2]);
         $this->get(route('cart.show'))->assertOk()
             ->assertSee('data-ga-event="whatsapp_commande"', false)
-            ->assertSee('data-ga-params="'.e(json_encode(['emplacement' => 'panier', 'value' => 7800, 'currency' => 'XAF', 'articles' => 1])).'"', false);
+            ->assertSee('data-ga-params="'.e(json_encode(['emplacement' => 'panier', 'value' => 7800, 'currency' => 'XAF', 'articles' => 1])).'"', false)
+            ->assertSee('data-ga-ecommerce="add_to_cart"', false)
+            ->assertSee('data-ga-items="'.e(json_encode([['item_id' => $savon->sku, 'item_name' => 'Produit savon', 'price' => 3900, 'quantity' => 2]])).'"', false);
     }
 
     public function test_no_analytics_script_without_measurement_id_nor_on_the_order_page(): void
