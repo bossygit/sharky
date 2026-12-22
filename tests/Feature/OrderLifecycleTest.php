@@ -62,15 +62,61 @@ class OrderLifecycleTest extends TestCase
         $this->assertDatabaseCount('order_status_history', 0);
     }
 
-    public function test_status_form_cannot_mark_payment_as_paid(): void
+    public function test_every_open_order_can_be_marked_delivered_from_the_form(): void
     {
-        $order = $this->order(['status' => 'awaiting_payment', 'payment_status' => 'pending']);
+        foreach (['pending', 'awaiting_payment', 'paid', 'preparing', 'out_for_delivery'] as $status) {
+            $order = $this->order(['status' => $status]);
+
+            $this->actingAs($this->manager)->get(route('admin.orders.show', $order))
+                ->assertOk()
+                ->assertSee('<option value="delivered">Livrée</option>', false);
+            $this->post(route('admin.orders.status', $order), ['status' => 'delivered'])->assertSessionHas('success');
+
+            $this->assertSame('delivered', $order->fresh()->status, $status);
+        }
+    }
+
+    public function test_status_form_marks_delivered_and_paid_with_a_traced_confirmation(): void
+    {
+        $order = $this->order(['status' => 'pending']);
+
+        $this->actingAs($this->manager)->get(route('admin.orders.show', $order))->assertSee('<option value="paid">payé', false);
+        $this->post(route('admin.orders.status', $order), ['status' => 'delivered', 'payment_status' => 'paid'])
+            ->assertSessionHas('success');
+
+        $this->assertSame('delivered', $order->fresh()->status);
+        $this->assertSame('paid', $order->fresh()->payment_status);
+        $this->assertDatabaseHas('order_payments', [
+            'order_id' => $order->id,
+            'status' => 'paid',
+            'amount_received_minor' => 6500,
+            'confirmed_by_user_id' => $this->manager->id,
+        ]);
+    }
+
+    public function test_status_form_requires_transaction_id_to_mark_mobile_money_paid(): void
+    {
+        $order = $this->order(['payment_method' => 'mtn_momo', 'status' => 'awaiting_payment']);
 
         $this->actingAs($this->manager)
-            ->post(route('admin.orders.status', $order), ['status' => 'awaiting_payment', 'payment_status' => 'paid'])
-            ->assertSessionHasErrors('payment_status');
-
+            ->post(route('admin.orders.status', $order), ['status' => 'delivered', 'payment_status' => 'paid'])
+            ->assertSessionHas('error');
+        $this->assertSame('awaiting_payment', $order->fresh()->status, 'rien n\'est enregistré si le paiement est refusé');
         $this->assertSame('pending', $order->fresh()->payment_status);
+
+        $this->post(route('admin.orders.status', $order), ['status' => 'delivered', 'payment_status' => 'paid', 'transaction_id' => 'TX-FORM'])
+            ->assertSessionHas('success');
+        $this->assertSame('delivered', $order->fresh()->status);
+        $this->assertDatabaseHas('order_payments', ['order_id' => $order->id, 'provider_transaction_id' => 'TX-FORM']);
+    }
+
+    public function test_paid_option_is_hidden_once_paid_or_cancelled(): void
+    {
+        foreach ([['payment_status' => 'paid'], ['payment_status' => 'refunded'], ['status' => 'cancelled']] as $state) {
+            $this->actingAs($this->manager)->get(route('admin.orders.show', $this->order($state + ['status' => 'paid'])))
+                ->assertOk()
+                ->assertDontSee('<option value="paid">payé', false);
+        }
     }
 
     public function test_order_cannot_become_paid_without_payment(): void

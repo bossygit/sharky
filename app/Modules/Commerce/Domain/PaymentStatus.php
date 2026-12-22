@@ -9,7 +9,7 @@ namespace App\Modules\Commerce\Domain;
  *
  * `paid` n'est jamais atteint par un simple changement de statut : uniquement via
  * Order::markPaid(), appelé par un webhook vérifié ou par une confirmation manuelle
- * avec identifiant de transaction (ManualPaymentConfirmation).
+ * tracée (ManualPaymentConfirmation), y compris quand « payé » est choisi dans la liste de l'admin.
  */
 enum PaymentStatus: string
 {
