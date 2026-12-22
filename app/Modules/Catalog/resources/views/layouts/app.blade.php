@@ -74,6 +74,7 @@
         a:hover { text-decoration: underline; text-underline-offset: 3px; }
         :focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; border-radius: var(--r-sm); }
         img { max-width: 100%; height: auto; display: block; }
+        picture { display: contents; }
         h1, h2, h3, h4 { margin: 0 0 .5em; line-height: 1.15; color: var(--ink); }
         h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -.01em; }
         h1 { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 2.75rem); }
@@ -157,14 +158,15 @@
         .section-head p { margin: 0; color: var(--muted); }
 
         /* Index des rayons, groupés par lettre */
-        .aisles { column-width: 15rem; column-gap: 2.5rem; }
-        .aisle-group { break-inside: avoid; margin-bottom: 1.25rem; }
-        .aisle-letter { font-family: var(--serif); font-style: italic; font-size: 1.6rem; color: var(--deep); line-height: 1; margin: 0 0 .35rem; }
-        .aisle-group ul { list-style: none; margin: 0; padding: 0; }
-        .aisle-group a { display: flex; justify-content: space-between; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--line); color: var(--text); }
-        .aisle-group a::after { content: "→"; color: var(--surf); transition: color .15s, transform .15s; }
-        .aisle-group a:hover { text-decoration: none; color: var(--ink); }
-        .aisle-group a:hover::after { color: var(--deep); transform: translateX(3px); }
+        .aisles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2rem 2.5rem; }
+        .aisle-group h3 { margin: 0; font-size: 1.35rem; }
+        .aisle-group h3 a { display: flex; justify-content: space-between; gap: .5rem; padding-bottom: .5rem; border-bottom: 1px solid var(--line); color: var(--ink); }
+        .aisle-group h3 a::after { content: "→"; color: var(--deep); transition: transform .15s; }
+        .aisle-group h3 a:hover { text-decoration: none; color: var(--deep); }
+        .aisle-group h3 a:hover::after { transform: translateX(3px); }
+        .aisle-group ul { list-style: none; margin: .35rem 0 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: 1.1rem; }
+        .aisle-group ul a { display: inline-block; padding: .4rem 0; color: var(--text); font-size: .95rem; }
+        .listing-head .chips { margin-top: 1rem; }
 
         /* Marques */
         .brand-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 0; font-family: var(--serif); font-size: clamp(1.2rem, 1rem + .6vw, 1.55rem); }

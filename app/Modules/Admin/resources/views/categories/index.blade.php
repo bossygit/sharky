@@ -9,11 +9,12 @@
     </div>
     <div class="card">
         <table>
-            <thead><tr><th>Nom</th><th>Slug</th><th>Produits</th><th></th></tr></thead>
+            <thead><tr><th>Nom</th><th>Famille</th><th>Slug</th><th>Produits</th><th></th></tr></thead>
             <tbody>
             @foreach ($categories as $category)
                 <tr>
                     <td>{{ $category->name }}</td>
+                    <td>{{ $category->parent?->name ?? '—' }}</td>
                     <td><code>/product/{{ $category->slug }}</code></td>
                     <td>{{ $category->products_count }}</td>
                     <td><a href="{{ route('admin.categories.edit', $category) }}">Éditer</a></td>

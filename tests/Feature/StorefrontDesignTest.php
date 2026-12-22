@@ -74,17 +74,16 @@ class StorefrontDesignTest extends TestCase
             ->assertSee('Paiement Airtel Money, MTN MoMo ou à la livraison.');
     }
 
-    public function test_aisles_are_indexed_by_letter_ignoring_accents(): void
+    public function test_home_page_groups_aisles_by_family(): void
     {
-        foreach (['Écran solaire', 'Eau', 'Visage'] as $name) {
-            Category::create(['name' => $name, 'slug' => Str::slug($name), 'sort_order' => 0]);
-        }
+        $face = Category::create(['name' => 'Visage', 'slug' => 'visage', 'sort_order' => 1]);
+        Category::create(['name' => 'Sérum', 'slug' => 'serum', 'parent_id' => $face->id, 'sort_order' => 2]);
+        Category::create(['name' => 'Crème', 'slug' => 'creme', 'parent_id' => $face->id, 'sort_order' => 1]);
 
         $html = $this->get('/')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#class="aisle-letter"[^>]*>E</p>\s*<ul>\s*<li><a href="/product/eau">Eau</a></li>\s*<li><a href="/product/ecran-solaire">Écran solaire</a></li>#u', $html);
-        $this->assertStringContainsString('3 rayons, de A à Z', $html);
-        // Rayon phare présent dans le bandeau d'accueil, avec le lien vers l'index.
+        $this->assertMatchesRegularExpression('#<h3><a href="/product/visage">Visage</a></h3>\s*<ul>\s*<li><a href="/product/creme">Crème</a></li>\s*<li><a href="/product/serum">Sérum</a></li>#u', $html);
+        // Famille présente dans le bandeau d'accueil, avec le lien vers l'index.
         $this->assertStringContainsString('<li><a href="/product/visage">Visage</a></li>', $html);
         $this->assertStringContainsString('href="#rayons"', $html);
     }

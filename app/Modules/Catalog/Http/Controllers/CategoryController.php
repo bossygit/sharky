@@ -12,12 +12,12 @@ class CategoryController extends Controller
 {
     public function show(string $slug): View
     {
-        $category = Category::where('slug', $slug)->firstOrFail();
+        $category = Category::where('slug', $slug)->with(['parent', 'children'])->firstOrFail();
 
-        $products = $category->products()
-            ->where('status', 'published')
+        $products = $category->publishedProducts()
             ->with(['brand', 'variants.images', 'images'])
             ->orderByDesc('published_at')
+            ->orderByDesc('id')
             ->paginate(24);
 
         return view('catalog::categories.show', compact('category', 'products'));

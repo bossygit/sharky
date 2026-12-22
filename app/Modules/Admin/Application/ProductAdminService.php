@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Admin\Application;
 
 use App\Modules\Catalog\Application\ImageUploadProcessor;
+use App\Modules\Catalog\Application\ImageVariantService;
 use App\Modules\Catalog\Application\OrphanMediaCleaner;
 use App\Modules\Catalog\Domain\Models\Media;
 use App\Modules\Catalog\Domain\Models\Product;
@@ -18,6 +19,7 @@ class ProductAdminService
     public function __construct(
         private ImageUploadProcessor $images,
         private OrphanMediaCleaner $orphans,
+        private ImageVariantService $variants,
     ) {}
 
     /**
@@ -142,6 +144,15 @@ class ProductAdminService
             'alt_text' => $product->title,
             'is_available' => true,
         ]);
+
+        // Copies allégées : un échec ne bloque pas l'enregistrement (l'original reste servi, et la
+        // commande catalog:generate-image-variants complète au déploiement suivant).
+        try {
+            $this->variants->generate($media);
+            $this->variants->generateWebp($media);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $role = $product->images()->count() === 0 ? 'primary' : 'gallery';
         $product->images()->attach($media->id, [

@@ -15,7 +15,7 @@ class CategoryController extends Controller
 {
     public function index(): View
     {
-        $categories = Category::query()->withCount('products')->orderBy('name')->paginate(30);
+        $categories = Category::query()->with('parent')->withCount('products')->orderBy('name')->paginate(30);
 
         return view('admin::categories.index', compact('categories'));
     }

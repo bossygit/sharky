@@ -18,7 +18,12 @@
                 <li class="drawer-line">
                     <span class="drawer-thumb">
                         @if ($image)
-                            <img src="{{ $image->url }}" alt="" loading="lazy" decoding="async">
+                            <picture>
+                                @if ($webp = $image->webpSrcset())
+                                    <source type="image/webp" srcset="{{ $webp }}" sizes="72px">
+                                @endif
+                                <img src="{{ $image->url }}" srcset="{{ $image->srcset() }}" sizes="72px" alt="" loading="lazy" decoding="async">
+                            </picture>
                         @endif
                     </span>
                     <div class="drawer-info">
