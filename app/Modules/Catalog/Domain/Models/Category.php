@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Domain\Models;
 
 use App\Modules\Catalog\Domain\Casts\SanitizedHtml;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,7 +45,23 @@ class Category extends Model
 
     public function children(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_id');
+        return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order')->orderBy('name');
+    }
+
+    /**
+     * Produits publiés du rayon et de ses sous-rayons (une famille montre tout ce qu'elle regroupe).
+     * Un produit présent dans plusieurs d'entre eux n'apparaît qu'une fois.
+     *
+     * @return Builder<Product>
+     */
+    public function publishedProducts(): Builder
+    {
+        $ids = $this->children->modelKeys();
+        $ids[] = $this->id;
+
+        return Product::query()
+            ->where('status', 'published')
+            ->whereHas('categories', fn (Builder $q) => $q->whereIn('categories.id', $ids));
     }
 
     public function products(): BelongsToMany

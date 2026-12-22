@@ -6,10 +6,8 @@
 @section('content')
     @php
         $whatsAppOn = (bool) config('commerce.whatsapp.enabled');
-        // Rayons mis en avant dans le bandeau d'accueil (affichés seulement s'ils existent).
-        $topAisles = $categories->whereIn('name', ['Visage', 'Cheveux', 'Peau', 'Bébé', 'Hygiène', 'Protection soleil', 'Déodorants et Parfums']);
-        // Index des rayons par lettre (accents ignorés : « Écran » sous E).
-        $aisleGroups = $categories->groupBy(fn ($c) => \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(\Illuminate\Support\Str::ascii($c->name), 0, 1)));
+        // Familles mises en avant dans le bandeau d'accueil.
+        $topAisles = $categories->take(8);
         // Exemple de message : un vrai produit de la sélection, avec son prix du jour.
         $sampleable = function ($p) {
             $v = $p->variants->firstWhere('is_default', true) ?? $p->variants->first();
@@ -32,7 +30,7 @@
                     <p class="hero-lead">Plus de 700 produits de soin, de beauté et d'hygiène. Paiement Airtel Money, MTN MoMo ou à la livraison.</p>
                 @endif
                 @if ($topAisles->isNotEmpty())
-                    <ul class="chips" aria-label="Rayons les plus demandés">
+                    <ul class="chips" aria-label="Nos rayons">
                         @foreach ($topAisles as $c)
                             <li><a href="/product/{{ $c->slug }}">{{ $c->name }}</a></li>
                         @endforeach
@@ -82,18 +80,19 @@
     @if ($categories->isNotEmpty())
         <section class="container section" id="rayons" aria-labelledby="titre-rayons">
             <div class="section-head">
-                <h2 id="titre-rayons">Tous les rayons</h2>
-                <p>{{ $categories->count() }} rayons, de A à Z</p>
+                <h2 id="titre-rayons">Nos rayons</h2>
             </div>
             <div class="aisles">
-                @foreach ($aisleGroups as $letter => $group)
+                @foreach ($categories as $family)
                     <div class="aisle-group">
-                        <p class="aisle-letter" aria-hidden="true">{{ $letter }}</p>
-                        <ul>
-                            @foreach ($group as $c)
-                                <li><a href="/product/{{ $c->slug }}">{{ $c->name }}</a></li>
-                            @endforeach
-                        </ul>
+                        <h3><a href="/product/{{ $family->slug }}">{{ $family->name }}</a></h3>
+                        @if ($family->children->isNotEmpty())
+                            <ul>
+                                @foreach ($family->children as $c)
+                                    <li><a href="/product/{{ $c->slug }}">{{ $c->name }}</a></li>
+                                @endforeach
+                            </ul>
+                        @endif
                     </div>
                 @endforeach
             </div>

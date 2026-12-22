@@ -40,11 +40,8 @@ final class OrphanMediaCleaner
             return false;
         }
 
-        $paths = [(string) $media->path];
-        foreach (ImageVariantService::WIDTHS as $width) {
-            $paths[] = $this->variants->variantRelativePath((string) $media->path, $width);
-        }
-        Storage::disk($media->disk)->delete($paths);
+        $path = (string) $media->path;
+        Storage::disk($media->disk)->delete([$path, ...$this->variants->allRelativePaths($path)]);
         $media->delete();
 
         return true;

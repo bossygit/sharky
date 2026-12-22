@@ -7,6 +7,9 @@
     <nav class="container breadcrumb" aria-label="Fil d'Ariane">
         <ol>
             <li><a href="{{ route('home') }}">Accueil</a></li>
+            @if ($category->parent)
+                <li><a href="/product/{{ $category->parent->slug }}">{{ $category->parent->name }}</a></li>
+            @endif
             <li aria-current="page">{{ $category->name }}</li>
         </ol>
     </nav>
@@ -18,6 +21,13 @@
             <h1>{{ $category->name }}</h1>
             @if ($category->description)
                 <div class="muted listing-desc">{!! $category->description !!}</div>
+            @endif
+            @if ($category->children->isNotEmpty())
+                <ul class="chips" aria-label="Sous-rayons de {{ $category->name }}">
+                    @foreach ($category->children as $c)
+                        <li><a href="/product/{{ $c->slug }}">{{ $c->name }}</a></li>
+                    @endforeach
+                </ul>
             @endif
             <p class="listing-count">{{ $products->total() }} produit{{ $products->total() > 1 ? 's' : '' }}</p>
         </header>

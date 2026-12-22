@@ -116,10 +116,32 @@ class Media extends Model
         return implode(', ', $parts);
     }
 
+    /** Copies WebP (ImageVariantService::generateWebp), ou null si l'image n'a pas encore été traitée. */
+    public function webpSrcset(): ?string
+    {
+        if (! $this->is_available || $this->disk !== 'public' || (string) $this->path === '') {
+            return null;
+        }
+
+        $service = app(ImageVariantService::class);
+        $parts = [];
+        foreach (ImageVariantService::WEBP_WIDTHS as $step) {
+            $copy = $service->webpRelativePath($this->path, $step);
+            if (! Storage::disk('public')->exists($copy)) {
+                break;
+            }
+            // Une image plus petite que l'étape garde sa largeur réelle.
+            $parts[] = '/storage/'.ltrim($copy, '/').' '.min($step, $this->width ?: $step).'w';
+        }
+
+        return $parts === [] ? null : implode(', ', array_unique($parts));
+    }
+
     public function sizes(string $context = 'card'): string
     {
+        // Carte : largeur de l'image elle-même, hors marge intérieure (12 % de chaque côté).
         return $context === 'detail'
             ? '(max-width: 768px) 100vw, 50vw'
-            : '(max-width: 640px) 50vw, 220px';
+            : '(max-width: 640px) 36vw, 170px';
     }
 }

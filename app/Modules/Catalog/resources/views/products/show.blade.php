@@ -51,6 +51,10 @@
         <div class="product-gallery">
             @if ($primaryImage)
                 <div class="gallery-main">
+                <picture>
+                @if ($webp = $primaryImage->webpSrcset())
+                    <source type="image/webp" srcset="{{ $webp }}" sizes="{{ $primaryImage->sizes('detail') }}">
+                @endif
                 <img src="{{ $primaryImage->url }}"
                      srcset="{{ $primaryImage->srcset() }}"
                      sizes="{{ $primaryImage->sizes('detail') }}"
@@ -58,14 +62,19 @@
                      width="{{ $primaryImage->width ?: 600 }}"
                      height="{{ $primaryImage->height ?: 600 }}"
                      itemprop="image" fetchpriority="high">
+                </picture>
                 </div>
             @endif
             @if ($images->count() > 1)
                 <div class="thumbs">
                     @foreach ($images->take(8) as $img)
-                        <span class="thumb-frame"><img src="{{ $img->url }}" srcset="{{ $img->srcset() }}" sizes="120px"
+                        <span class="thumb-frame"><picture>
+                        @if ($webp = $img->webpSrcset())
+                            <source type="image/webp" srcset="{{ $webp }}" sizes="120px">
+                        @endif
+                        <img src="{{ $img->url }}" srcset="{{ $img->srcset() }}" sizes="120px"
                              alt="{{ $img->alt_text ?: $product->title }}"
-                             loading="lazy" decoding="async"></span>
+                             loading="lazy" decoding="async"></picture></span>
                     @endforeach
                 </div>
             @endif

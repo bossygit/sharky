@@ -32,6 +32,11 @@ fi
 # Code de sortie non nul si Meilisearch est configuré mais injoignable ou désynchronisé.
 php artisan search:health
 
+# Copies allégées (WebP) des images pas encore traitées. Durée bornée : le reste est fait au
+# déploiement suivant. Un échec n'arrête pas la mise en ligne : les originaux restent servis.
+php artisan catalog:generate-image-variants --max-seconds=420 \
+  || echo "::warning::copies allégées des images incomplètes"
+
 # Worker de queue (enrichissement, commandes) : redémarrage propre au prochain job
 php artisan queue:restart
 

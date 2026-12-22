@@ -108,8 +108,9 @@ exécute les mêmes contrôles, sans déployer.
    Si elle échoue, le déploiement s'arrête et la production reste intacte.
 3. **rsync** du code (sans `--delete` : `.env`, `vendor`, `storage` sont préservés).
 4. **Post-déploiement** (`deploy/post-deploy.sh`) : composer, caches, `migrate --force`,
-   recherche (`search:health`), `queue:restart`. Toute erreur fait échouer le job :
-   plus aucun `|| true`.
+   recherche (`search:health`), copies allégées des images (7 minutes au plus),
+   `queue:restart`. Toute erreur fait échouer le job, sauf celle des images (simple
+   avertissement : les originaux restent servis).
 5. **Vérification** : `/up`, l'accueil et une recherche doivent répondre en 200.
 
 Deux déploiements ne tournent jamais en même temps. Chaque déploiement apparaît dans
@@ -157,6 +158,7 @@ Toutes sont en **lecture seule** sauf mention contraire.
 | `php artisan search:health` | Moteur de recherche actif, joignabilité et synchronisation de Meilisearch, bascules SQL du jour. Code de sortie non nul en cas de problème (utilisable en supervision). |
 | `php artisan search:evaluate` | Pertinence de la recherche sur `database/data/search-reference.json` (requêtes réelles du catalogue). À lancer avant et après un changement de la recherche ; mettre le fichier à jour si un produit attendu est renommé ou dépublié. |
 | `php artisan catalog:audit-html` | Liste les descriptions produits contenant du HTML dangereux (neutralisé à l'affichage). |
+| `php artisan catalog:generate-image-variants` | **Écrit** les copies allégées (WebP) des images pas encore traitées ; ne modifie jamais les originaux. Lancée à chaque déploiement. `--force` recrée tout. |
 | `php artisan media:prune-orphans` | Liste les images orphelines. `--force` supprime celles du back-office (jamais les médias Drupal). |
 | `php artisan behavior:prune` | Compte les données de tracking au-delà des durées de `config/behavior.php`. `--force` supprime. **Ne pas planifier** avant validation des durées (métier et juridique). |
 

@@ -33,7 +33,9 @@ class HomeController extends Controller
             ->limit(24)
             ->get();
 
+        // Familles de rayons, avec leurs sous-rayons.
         $categories = Category::query()
+            ->with('children')
             ->whereNull('parent_id')
             ->orderBy('sort_order')
             ->orderBy('name')

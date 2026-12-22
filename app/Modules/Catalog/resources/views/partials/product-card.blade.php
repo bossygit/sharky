@@ -7,10 +7,15 @@
 <article class="product-card" itemscope itemtype="https://schema.org/Product">
     <a href="{{ $product->canonical_path }}" class="thumb" aria-label="{{ $product->title }}">
         @if ($img)
+            <picture>
+            @if ($webp = $img->webpSrcset())
+                <source type="image/webp" srcset="{{ $webp }}" sizes="{{ $img->sizes('card') }}">
+            @endif
             <img src="{{ $img->url }}" srcset="{{ $img->srcset() }}" sizes="{{ $img->sizes('card') }}"
                  alt="{{ $img->alt_text ?: $product->title }}"
                  loading="lazy" decoding="async" itemprop="image"
                  width="{{ $img->width ?: 320 }}" height="{{ $img->height ?: 320 }}">
+            </picture>
         @else
             <span class="no-image" aria-hidden="true">nasande</span>
         @endif
