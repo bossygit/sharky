@@ -408,6 +408,21 @@
                     params.value = unit * params.quantity;
                 }
                 gtag('event', el.getAttribute('data-ga-event'), params);
+                // Événement ecommerce recommandé GA4 (ex. add_to_cart) : items au format GA4.
+                var ecom = el.getAttribute('data-ga-ecommerce');
+                if (ecom) {
+                    var items = [];
+                    try { items = JSON.parse(el.getAttribute('data-ga-items') || '[]'); } catch (err) {}
+                    var qtyInput = el.form && el.form.elements.quantity ? parseInt(el.form.elements.quantity.value, 10) || 1 : null;
+                    if (qtyInput && items.length === 1) { items[0].quantity = qtyInput; }
+                    var value = 0;
+                    items.forEach(function (it) { value += (Number(it.price) || 0) * (Number(it.quantity) || 0); });
+                    gtag('event', ecom, {
+                        currency: el.getAttribute('data-ga-currency') || 'XAF',
+                        value: value,
+                        items: items
+                    });
+                }
             });
         </script>
     @endif

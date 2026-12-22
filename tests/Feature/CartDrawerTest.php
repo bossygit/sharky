@@ -77,6 +77,8 @@ class CartDrawerTest extends TestCase
             ->assertSee('8 400 XAF')
             ->assertSee('href="'.url('/produits/creme').'"', false)
             ->assertSee('action="'.route('whatsapp.order.cart').'"', false)
+            ->assertSee('data-ga-ecommerce="add_to_cart"', false)
+            ->assertSee('data-ga-items="'.e(json_encode([['item_id' => $variant->sku, 'item_name' => 'Crème hydratante', 'price' => 4200, 'quantity' => 2]])).'"', false)
             ->assertSee('Voir le panier en détail')
             ->assertDontSee('<html', false);
     }
