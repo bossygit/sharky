@@ -50,16 +50,34 @@
                         </div>
                     </div>
                     <p class="bubble out">
-                        Bonjour nasande.cg, je souhaite passer cette commande&nbsp;:<br>
+                        <span class="chat-line">Bonjour nasande.cg, je souhaite passer cette commande&nbsp;:</span>
                         @if ($sample)
-                            – {{ $sample->title }} × 1&nbsp;: {{ $sample->formattedPrice() }}{{ $sampleVariant?->isOnOrder() ? ' (sur commande)' : '' }}<br>
+                            <span class="chat-line">– {{ $sample->title }} × 1&nbsp;: {{ $sample->formattedPrice() }}{{ $sampleVariant?->isOnOrder() ? ' (sur commande)' : '' }}</span>
                         @endif
-                        <span class="field">Mon nom&nbsp;:</span><br>
-                        <span class="field">Quartier et adresse de livraison&nbsp;:</span>
+                        <span class="chat-line field">Mon nom&nbsp;:</span>
+                        <span class="chat-line field">Quartier et adresse de livraison&nbsp;:</span>
+                        <svg class="chat-ticks" aria-hidden="true" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m1 5.5 3 3L11 1.5"/><path d="m7.5 8.5L14.5 1.5"/></svg>
                     </p>
-                    <p class="bubble in">Bien reçu&nbsp;! Nous vérifions la disponibilité, puis nous convenons avec vous de la livraison et du paiement.</p>
+                    <div class="chat-reply">
+                        <span class="chat-typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <p class="bubble in">Bien reçu&nbsp;! Nous vérifions la disponibilité, puis nous convenons avec vous de la livraison et du paiement.</p>
+                    </div>
                     <figcaption>Sur chaque fiche, le bouton WhatsApp prépare ce message pour vous&nbsp;: il ne reste qu'à l'envoyer.</figcaption>
                 </figure>
+                {{-- Joue la conversation une seule fois, quand elle devient visible. Sans JS, ou si le
+                     visiteur a réduit les animations, elle reste affichée en entier. --}}
+                <script>
+                    (function () {
+                        var chat = document.querySelector('.hero .chat');
+                        if (!chat || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                        chat.classList.add('is-waiting');
+                        new IntersectionObserver(function (entries, observer) {
+                            if (!entries.some(function (e) { return e.isIntersecting; })) return;
+                            observer.disconnect();
+                            chat.classList.replace('is-waiting', 'is-playing');
+                        }, { threshold: .5 }).observe(chat.querySelector('.bubble.out'));
+                    })();
+                </script>
             @endif
         </div>
     </section>
