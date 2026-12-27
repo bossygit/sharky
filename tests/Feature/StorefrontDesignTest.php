@@ -62,6 +62,18 @@ class StorefrontDesignTest extends TestCase
             ->assertDontSee('– Savon épuisé × 1', false);
     }
 
+    public function test_hero_conversation_is_complete_without_javascript(): void
+    {
+        $this->product('dispo', 'Crème disponible', price: 4200, stock: 5, featured: true);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        // Les classes qui masquent puis animent les bulles ne sont posées que par le script.
+        $this->assertStringContainsString('<figure class="chat" aria-label="Exemple de commande sur WhatsApp">', $html);
+        $this->assertSame(4, substr_count($html, '<span class="chat-line'));
+        $this->assertStringContainsString("matchMedia('(prefers-reduced-motion: reduce)')", $html);
+    }
+
     public function test_without_whatsapp_the_home_page_keeps_the_previous_promise(): void
     {
         config(['commerce.whatsapp.enabled' => false]);
@@ -70,6 +82,7 @@ class StorefrontDesignTest extends TestCase
         $this->get('/')->assertOk()
             ->assertDontSee('wa.me', false)
             ->assertDontSee('en un message')
+            ->assertDontSee('is-waiting\', \'is-playing', false)
             ->assertSee('livrés à Brazzaville')
             ->assertSee('Paiement Airtel Money, MTN MoMo ou à la livraison.');
     }

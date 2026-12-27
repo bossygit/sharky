@@ -142,6 +142,27 @@
         .bubble.out { margin-left: auto; background: var(--mist); border: 1px solid var(--aqua); border-bottom-right-radius: 4px; color: var(--ink); }
         .bubble.in { background: var(--foam); border: 1px solid var(--surf); border-bottom-left-radius: 4px; }
         .bubble .field { color: var(--muted); }
+        .chat-line { display: block; }
+        .chat-ticks { display: block; width: 18px; height: 10px; margin: .3rem 0 0 auto; color: var(--deep); }
+        .chat-reply { position: relative; }
+        .chat-typing { position: absolute; left: 0; top: 0; display: flex; gap: .3rem; padding: .85rem 1rem; border-radius: 16px; border-bottom-left-radius: 4px; background: var(--foam); border: 1px solid var(--surf); opacity: 0; }
+        .chat-typing i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--deep); }
+        /* Conversation animée : opacité et déplacement seulement, la place est réservée (aucun saut de page). */
+        .chat.is-waiting :is(.bubble, .chat-line, .chat-ticks) { opacity: 0; }
+        .chat.is-playing :is(.bubble, .chat-line, .chat-ticks) { animation: chat-in .45s cubic-bezier(.2, .8, .3, 1) var(--at, 0s) backwards; }
+        .chat.is-playing .chat-line:nth-child(1) { --at: .35s; }
+        .chat.is-playing .chat-line:nth-child(2) { --at: 1.05s; }
+        .chat.is-playing .chat-line:nth-child(3) { --at: 1.75s; }
+        .chat.is-playing .chat-line:nth-child(4) { --at: 2.2s; }
+        .chat.is-playing .chat-ticks { --at: 2.8s; }
+        .chat.is-playing .bubble.in { --at: 4.7s; }
+        .chat.is-playing .chat-typing { animation: chat-typing 1.5s linear 3.2s; }
+        .chat.is-playing .chat-typing i { animation: chat-dot .75s ease-in-out 3.2s 2; }
+        .chat.is-playing .chat-typing i:nth-child(2) { animation-delay: 3.32s; }
+        .chat.is-playing .chat-typing i:nth-child(3) { animation-delay: 3.44s; }
+        @keyframes chat-in { from { opacity: 0; transform: translateY(10px); } }
+        @keyframes chat-typing { 0%, 100% { opacity: 0; } 12%, 90% { opacity: 1; } }
+        @keyframes chat-dot { 50% { transform: translateY(-4px); opacity: .5; } }
         .chat figcaption { margin-top: .9rem; font-size: .85rem; color: var(--muted); }
         @media (max-width: 900px) {
             .hero .container { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; padding-block: 2.25rem 2.75rem; }
