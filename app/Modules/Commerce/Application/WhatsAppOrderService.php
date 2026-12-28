@@ -22,6 +22,8 @@ final class WhatsAppOrderService
 {
     public const MAX_QUANTITY = 99;
 
+    public function __construct(private NewOrderNotifier $notifier) {}
+
     /**
      * @param  array<int, int>  $quantities  identifiant de variante => quantité
      * @param  array<int, string>  $titles  titres connus du panier, pour nommer un article disparu
@@ -35,7 +37,7 @@ final class WhatsAppOrderService
             throw new InvalidArgumentException('Aucun article à commander.');
         }
 
-        return DB::transaction(function () use ($quantities, $titles): Order {
+        $order = DB::transaction(function () use ($quantities, $titles): Order {
             $variants = Variant::query()
                 ->with('product')
                 ->whereIn('id', array_keys($quantities))
@@ -111,5 +113,9 @@ final class WhatsAppOrderService
 
             return $order;
         });
+
+        $this->notifier->notify($order);
+
+        return $order;
     }
 }
