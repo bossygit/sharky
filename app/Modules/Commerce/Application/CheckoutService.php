@@ -24,6 +24,7 @@ class CheckoutService
     public function __construct(
         private CartService $cart,
         private PaymentManager $payments,
+        private NewOrderNotifier $notifier,
     ) {}
 
     /** Frais de livraison du panier actuel (offerts au-delà du seuil). */
@@ -150,6 +151,8 @@ class CheckoutService
                 'error' => $e->getMessage(),
             ]);
         }
+
+        $this->notifier->notify($order);
 
         return $order->fresh(['items', 'payments']);
     }

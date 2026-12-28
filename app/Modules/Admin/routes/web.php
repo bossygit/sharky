@@ -71,6 +71,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('can:manage-commerce-settings')->group(function () {
             Route::get('commerce/settings', [CommerceSettingsController::class, 'edit'])->name('commerce.settings');
             Route::put('commerce/settings', [CommerceSettingsController::class, 'update'])->name('commerce.settings.update');
+            Route::post('commerce/settings/test-email', [CommerceSettingsController::class, 'sendTestEmail'])
+                ->middleware(['can:view-customer-data', 'throttle:5,1'])->name('commerce.settings.test-email');
         });
 
         Route::middleware('can:manage-search')->group(function () {
